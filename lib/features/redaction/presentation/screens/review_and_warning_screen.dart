@@ -75,13 +75,15 @@ class _ReviewAndWarningScreenState
                         size: 24,
                       ),
                       SizedBox(width: 8),
-                      Text(
-                        'DİKKAT: KALICI BİLGİ KALDIRMA',
-                        style: TextStyle(
-                          color: AppTheme.accentRed,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                          letterSpacing: 0.5,
+                      Expanded(
+                        child: Text(
+                          'DİKKAT: KALICI BİLGİ KALDIRMA',
+                          style: TextStyle(
+                            color: AppTheme.accentRed,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 14,
+                            letterSpacing: 0.5,
+                          ),
                         ),
                       ),
                     ],
@@ -126,17 +128,11 @@ class _ReviewAndWarningScreenState
                       ),
                     ),
                     const Divider(color: Color(0xFF334155), height: 24),
-                    _buildSummaryRow('Toplam Sayfa:', '${pages.length} Sayfa'),
-                    const SizedBox(height: 8),
-                    _buildSummaryRow(
-                      'Kaldırılacak Alan Sayısı:',
-                      '$totalRedactions Alan',
-                    ),
-                    const SizedBox(height: 8),
-                    _buildSummaryRow(
-                      'Kaynak Dosya Durumu:',
-                      'Değiştirilmeyecek (Dokunulmaz)',
-                    ),
+                    _buildSummaryRow('Toplam sayfa', '${pages.length}'),
+                    const SizedBox(height: 10),
+                    _buildSummaryRow('Kaldırılacak alan', '$totalRedactions'),
+                    const SizedBox(height: 10),
+                    _buildSummaryRow('Kaynak dosya', 'Değiştirilmez'),
                     const SizedBox(height: 12),
 
                     Wrap(
@@ -215,12 +211,14 @@ class _ReviewAndWarningScreenState
                           size: 20,
                         ),
                         SizedBox(width: 8),
-                        Text(
-                          'Yöntem ve Güvenlik Sınırlamaları',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 15,
-                            color: AppTheme.textLight,
+                        Expanded(
+                          child: Text(
+                            'Yöntem ve Güvenlik Sınırlamaları',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                              color: AppTheme.textLight,
+                            ),
                           ),
                         ),
                       ],
@@ -324,18 +322,24 @@ class _ReviewAndWarningScreenState
 
   Widget _buildSummaryRow(String label, String value) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(
-          label,
-          style: const TextStyle(color: AppTheme.textMuted, fontSize: 14),
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(color: AppTheme.textMuted, fontSize: 14),
+          ),
         ),
-        Text(
-          value,
-          style: const TextStyle(
-            fontWeight: FontWeight.bold,
-            color: AppTheme.textLight,
-            fontSize: 14,
+        const SizedBox(width: 12),
+        Flexible(
+          child: Text(
+            value,
+            textAlign: TextAlign.end,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              color: AppTheme.textLight,
+              fontSize: 14,
+            ),
           ),
         ),
       ],

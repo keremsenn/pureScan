@@ -285,8 +285,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                         const SizedBox(height: 10),
                         const Text(
-                          'Belgeleriniz cihazınızda işlenir; uygulama belgeyi bir sunucuya veya AI hizmetine göndermez. '
-                          'Seçtiğiniz alanların pikselleri düz siyahla değiştirilir ve yeni bir PDF oluşturulur.',
+                          'Paylaşmak istemediğiniz bilgileri seçin, uygulama bu bilgilerin '
+                          'yer almadığı yeni bir PDF hazırlasın. Belgeleriniz yalnızca telefonunuzda işlenir.',
                           style: TextStyle(
                             fontSize: 13,
                             color: AppTheme.textMuted,
@@ -340,7 +340,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                   const SizedBox(height: 32),
 
                   Container(
-                    padding: const EdgeInsets.all(16),
+                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
                     decoration: BoxDecoration(
                       color: const Color(0xFF0F172A),
                       borderRadius: BorderRadius.circular(16),
@@ -350,32 +350,62 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'NASIL ÇALIŞIR',
+                          'Nasıl çalışır?',
                           style: TextStyle(
-                            fontSize: 11,
+                            fontSize: 17,
                             fontWeight: FontWeight.bold,
-                            letterSpacing: 1.2,
-                            color: AppTheme.accentGreen,
+                            color: AppTheme.textLight,
                           ),
                         ),
-                        const SizedBox(height: 12),
-                        _buildSecurityItem(
-                          icon: Icons.wifi_off_outlined,
-                          text: 'İnternet olmadan cihazda çalışır',
+                        const SizedBox(height: 18),
+                        _buildStep(
+                          number: 1,
+                          icon: Icons.document_scanner_outlined,
+                          color: AppTheme.primaryBlue,
+                          title: 'Belgeyi ekleyin',
+                          subtitle:
+                              'Kamerayla tarayın, PDF açın ya da fotoğraf seçin.',
                         ),
-                        _buildSecurityItem(
-                          icon: Icons.layers_clear_outlined,
-                          text:
-                              'Pikseller değiştirilir; üste siyah kutu konmaz',
+                        _buildStep(
+                          number: 2,
+                          icon: Icons.highlight_alt_rounded,
+                          color: AppTheme.accentAmber,
+                          title: 'Kaldırılacak alanları seçin',
+                          subtitle:
+                              'Gizlemek istediğiniz yerleri parmağınızla işaretleyin. '
+                              'Küçük yazılar için yakınlaştırabilirsiniz.',
                         ),
-                        _buildSecurityItem(
-                          icon: Icons.no_encryption_gmailerrorred_outlined,
-                          text: 'Kaynak dosya değiştirilmez',
+                        _buildStep(
+                          number: 3,
+                          icon: Icons.picture_as_pdf_outlined,
+                          color: AppTheme.accentRed,
+                          title: 'Yeni PDF oluşturun',
+                          subtitle:
+                              'Seçtiğiniz bilgiler yeni dosyadan tamamen çıkarılır.',
                         ),
-                        _buildSecurityItem(
-                          icon: Icons.verified_user_outlined,
-                          text:
-                              'Çıktı, teknik kontrolleri geçmeden paylaşılamaz',
+                        _buildStep(
+                          number: 4,
+                          icon: Icons.ios_share_rounded,
+                          color: AppTheme.accentGreen,
+                          title: 'Kontrol edin ve paylaşın',
+                          subtitle:
+                              'Son dosyaya göz atın, telefonunuza kaydedin veya paylaşın.',
+                          isLast: true,
+                        ),
+                        const SizedBox(height: 14),
+                        const Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            _InfoChip(
+                              icon: Icons.wifi_off_rounded,
+                              label: 'İnternet gerekmez',
+                            ),
+                            _InfoChip(
+                              icon: Icons.lock_outline_rounded,
+                              label: 'Orijinal belge değişmez',
+                            ),
+                          ],
                         ),
                       ],
                     ),
@@ -448,23 +478,98 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     );
   }
 
-  Widget _buildSecurityItem({required IconData icon, required String text}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+  Widget _buildStep({
+    required int number,
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String subtitle,
+    bool isLast = false,
+  }) {
+    return IntrinsicHeight(
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Icon(icon, size: 16, color: AppTheme.accentGreen),
-          const SizedBox(width: 8),
+          SizedBox(
+            width: 40,
+            child: Column(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: color.withValues(alpha: 0.15),
+                    shape: BoxShape.circle,
+                    border: Border.all(color: color.withValues(alpha: 0.6)),
+                  ),
+                  child: Icon(icon, color: color, size: 20),
+                ),
+                if (!isLast)
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      color: const Color(0xFF334155),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 14),
           Expanded(
-            child: Text(
-              text,
-              style: const TextStyle(
-                fontSize: 12,
-                color: AppTheme.textMuted,
-                height: 1.3,
+            child: Padding(
+              padding: EdgeInsets.only(top: 2, bottom: isLast ? 0 : 18),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$number. $title',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.textLight,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: AppTheme.textMuted,
+                      height: 1.35,
+                    ),
+                  ),
+                ],
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoChip extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  const _InfoChip({required this.icon, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppTheme.surfaceDark,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: AppTheme.accentGreen),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 12, color: AppTheme.textLight),
           ),
         ],
       ),

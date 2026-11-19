@@ -114,12 +114,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       _setLoading(true, 'PDF açılıyor...');
 
       PdfDocument doc;
+      String? password;
       try {
         doc = await PdfRasterizerService.open(pdfFile);
       } on PdfOpenException catch (e) {
         if (!e.needsPassword) rethrow;
         _setLoading(false);
-        final password = await _askPassword();
+        password = await _askPassword();
         if (password == null || password.isEmpty) {
           _showError(e.message);
           return;
@@ -128,13 +129,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
         doc = await PdfRasterizerService.open(pdfFile, password: password);
       }
 
+      final sourceBytes = await pdfFile.readAsBytes();
       final sourceFeatures = PdfStructureInspector.detectSourceFeatures(
-        await pdfFile.readAsBytes(),
+        sourceBytes,
       );
 
       final sessionNotifier = ref.read(documentSessionProvider.notifier);
       await sessionNotifier.initSession();
       final sessionDir = ref.read(documentSessionProvider).sessionDir!;
+      final sourceCopy = File(TempFileManager.getSourcePdfPath(sessionDir));
+      await sourceCopy.writeAsBytes(sourceBytes, flush: true);
 
       try {
         final pages = await PdfRasterizerService.rasterizePdf(
@@ -145,7 +149,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             'Sayfalar görüntüye dönüştürülüyor ($done / $total)...',
           ),
         );
-        sessionNotifier.setPages(pages, sourceFeatures: sourceFeatures);
+        sessionNotifier.setPages(
+          pages,
+          sourceFeatures: sourceFeatures,
+          sourcePdfPath: sourceCopy.path,
+          sourcePdfPassword: password,
+        );
       } finally {
         await doc.close();
       }

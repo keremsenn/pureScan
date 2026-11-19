@@ -26,6 +26,9 @@ class SessionState {
 
   final SourcePdfFeatures? sourceFeatures;
 
+  final String? sourcePdfPath;
+  final String? sourcePdfPassword;
+
   const SessionState({
     this.sessionDir,
     this.pages = const [],
@@ -36,7 +39,27 @@ class SessionState {
     this.isLoading = false,
     this.errorMessage,
     this.sourceFeatures,
+    this.sourcePdfPath,
+    this.sourcePdfPassword,
   });
+
+  bool get canKeepAsPdf =>
+      sourcePdfPath != null &&
+      pages.isNotEmpty &&
+      pages.every((p) => p.isUneditedPdfPage);
+
+  String? get keepAsPdfBlocker {
+    if (sourcePdfPath == null) return null;
+    if (pages.any((p) => p.sourcePageIndex == null)) {
+      return 'Belgeye fotoğraf veya taranmış sayfa eklendiği için';
+    }
+    if (pages.any(
+      (p) => p.rotationDegrees != 0 || p.isCropped || p.isEnhanced,
+    )) {
+      return 'Sayfalar döndürüldüğü, kırpıldığı veya iyileştirildiği için';
+    }
+    return null;
+  }
 
   ScannedPage? get activePage =>
       pages.isNotEmpty && activePageIndex < pages.length
@@ -74,6 +97,8 @@ class SessionState {
       isLoading: isLoading ?? this.isLoading,
       errorMessage: errorMessage,
       sourceFeatures: sourceFeatures ?? this.sourceFeatures,
+      sourcePdfPath: sourcePdfPath,
+      sourcePdfPassword: sourcePdfPassword,
     );
   }
 }
@@ -141,11 +166,18 @@ class DocumentSessionNotifier extends Notifier<SessionState> {
     }
   }
 
-  void setPages(List<ScannedPage> pages, {SourcePdfFeatures? sourceFeatures}) {
+  void setPages(
+    List<ScannedPage> pages, {
+    SourcePdfFeatures? sourceFeatures,
+    String? sourcePdfPath,
+    String? sourcePdfPassword,
+  }) {
     state = SessionState(
       sessionDir: state.sessionDir,
       pages: pages,
       sourceFeatures: sourceFeatures,
+      sourcePdfPath: sourcePdfPath,
+      sourcePdfPassword: sourcePdfPassword,
     );
   }
 

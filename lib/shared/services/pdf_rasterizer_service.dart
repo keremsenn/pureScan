@@ -76,6 +76,7 @@ class PdfRasterizerService {
             height: clean.height,
             pageIndex: i - 1,
             sourceDpi: dpi,
+            sourcePageIndex: i - 1,
           ),
         );
       } finally {

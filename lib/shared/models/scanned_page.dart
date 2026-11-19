@@ -15,6 +15,14 @@ class ScannedPage {
 
   final String? qualityWarning;
 
+  final int? sourcePageIndex;
+
+  bool get isUneditedPdfPage =>
+      sourcePageIndex != null &&
+      rotationDegrees == 0 &&
+      !isCropped &&
+      !isEnhanced;
+
   const ScannedPage({
     required this.id,
     required this.originalImagePath,
@@ -27,6 +35,7 @@ class ScannedPage {
     this.isCropped = false,
     this.sourceDpi,
     this.qualityWarning,
+    this.sourcePageIndex,
   });
 
   ScannedPage copyWith({
@@ -54,6 +63,7 @@ class ScannedPage {
       isEnhanced: isEnhanced ?? this.isEnhanced,
       isCropped: isCropped ?? this.isCropped,
       sourceDpi: sourceDpi ?? this.sourceDpi,
+      sourcePageIndex: sourcePageIndex,
       qualityWarning: clearQualityWarning
           ? null
           : (qualityWarning ?? this.qualityWarning),

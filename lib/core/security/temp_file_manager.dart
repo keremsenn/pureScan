@@ -104,6 +104,10 @@ class TempFileManager {
     return p.join(sessionDir.path, 'page_$pageId.$extension');
   }
 
+  static String getSourcePdfPath(Directory sessionDir) {
+    return p.join(sessionDir.path, 'source.pdf');
+  }
+
   static String getPartialPdfPath(Directory sessionDir) {
     return p.join(sessionDir.path, 'output_${_uuid.v4()}.pdf.part');
   }

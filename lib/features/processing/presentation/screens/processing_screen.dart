@@ -119,13 +119,13 @@ class _ProcessingScreenState extends ConsumerState<ProcessingScreen> {
                     const SizedBox(height: 40),
 
                     _buildStepItem(
-                      title: '1. Seçilen pikseller düz siyahla değiştiriliyor',
+                      title: '1. Seçilen alanlar kaldırılıyor',
                       isDone: state.progress >= 0.50,
                       isActive: state.phase == ProcessingPhase.redactingPixels,
                     ),
                     const SizedBox(height: 16),
                     _buildStepItem(
-                      title: '2. Temiz görüntülerden yeni PDF oluşturuluyor',
+                      title: '2. Yeni PDF oluşturuluyor',
                       isDone: state.progress >= 0.85,
                       isActive: state.phase == ProcessingPhase.buildingPdf,
                     ),

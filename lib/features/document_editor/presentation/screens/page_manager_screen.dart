@@ -181,17 +181,21 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
                       vertical: 10,
                     ),
                     color: AppTheme.surfaceDark,
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Icon(
+                        const Icon(
                           Icons.info_outline,
                           size: 16,
                           color: AppTheme.accentGreen,
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Sayfaları sürükleyerek sıralayın. Kırpma, döndürme ve okunurluk için ⋮ menüsünü kullanın.',
+                            session.sourcePdfPath == null
+                                ? 'Sayfaları sürükleyerek sıralayın. Kırpma, döndürme ve okunurluk için ⋮ menüsünü kullanın.'
+                                : session.canKeepAsPdf
+                                ? 'Belge PDF olarak korunacak. Sayfaları sıralayabilir veya silebilirsiniz; döndürme, kırpma ve fotoğraf ekleme belgeyi görüntüye çevirir.'
+                                : 'Yaptığınız düzenlemeler nedeniyle belge görüntü olarak oluşturulacak.',
                             style: TextStyle(
                               fontSize: 12,
                               color: AppTheme.textMuted,

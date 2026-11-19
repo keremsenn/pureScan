@@ -49,6 +49,7 @@ class _ReviewAndWarningScreenState
     final session = ref.watch(documentSessionProvider);
     final pages = session.pages;
     final totalRedactions = session.totalRedactionsCount;
+    final keepsPdf = session.canKeepAsPdf;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Son Kontrol ve Onay')),
@@ -203,17 +204,23 @@ class _ReviewAndWarningScreenState
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Row(
+                    Row(
                       children: [
                         Icon(
-                          Icons.shield_outlined,
-                          color: AppTheme.accentAmber,
+                          keepsPdf
+                              ? Icons.picture_as_pdf_outlined
+                              : Icons.image_outlined,
+                          color: keepsPdf
+                              ? AppTheme.accentGreen
+                              : AppTheme.accentAmber,
                           size: 20,
                         ),
-                        SizedBox(width: 8),
+                        const SizedBox(width: 8),
                         Expanded(
                           child: Text(
-                            'Yöntem ve Güvenlik Sınırlamaları',
+                            keepsPdf
+                                ? 'Belge PDF olarak korunacak'
+                                : 'Belge görüntü olarak oluşturulacak',
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 15,
@@ -224,9 +231,23 @@ class _ReviewAndWarningScreenState
                       ],
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      AppConstants.rasterizationTradeOffNotice,
-                      style: TextStyle(
+                    if (!keepsPdf && session.keepAsPdfBlocker != null)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Text(
+                          '${session.keepAsPdfBlocker} PDF yapısı korunamıyor.',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.accentAmber,
+                            height: 1.4,
+                          ),
+                        ),
+                      ),
+                    Text(
+                      keepsPdf
+                          ? AppConstants.keepPdfNotice
+                          : AppConstants.rasterizationTradeOffNotice,
+                      style: const TextStyle(
                         fontSize: 12,
                         color: AppTheme.textMuted,
                         height: 1.4,
@@ -242,9 +263,11 @@ class _ReviewAndWarningScreenState
                           _understandTradeOffs = val ?? false;
                         });
                       },
-                      title: const Text(
-                        'Yeni dosyada metin seçme, arama, ekran okuyucu desteği, formlar ve dijital imza olmayacağını anladım.',
-                        style: TextStyle(
+                      title: Text(
+                        keepsPdf
+                            ? 'Yalnızca seçtiğim alanların kaldırılacağını, diğer sayfalardaki aynı bilgilerin kalabileceğini anladım.'
+                            : 'Yeni dosyada metin seçme, arama, ekran okuyucu desteği, formlar ve dijital imza olmayacağını anladım.',
+                        style: const TextStyle(
                           fontSize: 13,
                           color: AppTheme.textLight,
                         ),

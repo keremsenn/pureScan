@@ -22,6 +22,13 @@ class AppConstants {
       'Seçtiğiniz alanlar kaldırıldı. '
       'Paylaşmadan önce belgenin kalanını kontrol edin.';
 
+  static const String keepPdfNotice =
+      "Seçtiğiniz alanlardaki yazı, resim ve çizimler PDF'in içinden silinir ve "
+      'yerine siyah kutu konur. Seçmediğiniz yazılar seçilebilir ve aranabilir kalır. '
+      'Bir sayfa bu şekilde güvenle düzenlenemezse yalnızca o sayfa görüntüye çevrilir. '
+      'Yorumlar, form alanları, ekler ve belge bilgileri yeni dosyaya taşınmaz; '
+      'yeni kopya kaynak belgenin dijital imzasını taşımaz.';
+
   static const String rasterizationTradeOffNotice =
       'Yeni dosyadaki yazılar görüntü olur: metin seçme, arama ve ekran '
       'okuyucuyla okuma çalışmaz. Dosya büyüyebilir. Doldurulabilir formlar ve '

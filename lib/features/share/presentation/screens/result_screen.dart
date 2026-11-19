@@ -169,7 +169,15 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    AppConstants.postVerificationAdvisory,
+                    [
+                      AppConstants.postVerificationAdvisory,
+                      if (report.keepsText &&
+                          report.rasterizedPageNumbers.isEmpty)
+                        'Belge PDF olarak korundu.',
+                      if (report.rasterizedPageNumbers.isNotEmpty)
+                        'Sayfa ${report.rasterizedPageNumbers.join(', ')} güvenle düzenlenemediği için görüntüye çevrildi.',
+                      ?report.modeNote,
+                    ].join(' '),
                     style: const TextStyle(
                       color: AppTheme.textLight,
                       fontWeight: FontWeight.w600,
@@ -248,7 +256,9 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
                   'Seçilen ${report.totalAreasVerified} alan son dosyada düz siyah',
                 ),
                 _buildCheckItem(
-                  'Seçilebilir metin veya gizli metin katmanı yok',
+                  report.keepsText
+                      ? 'Seçilen alanlarda metin kalmadı; diğer yazılar seçilebilir'
+                      : 'Seçilebilir metin veya gizli metin katmanı yok',
                 ),
                 _buildCheckItem(
                   'Ek, yorum, form, betik, eski sürüm veya kaynak bilgisi yok',

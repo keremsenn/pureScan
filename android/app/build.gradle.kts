@@ -77,8 +77,16 @@ android {
     buildTypes {
         release {
             signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
+}
+
+dependencies {
+    implementation("com.tom-roush:pdfbox-android:2.0.27.0")
 }
 
 tasks.named("preBuild") { dependsOn(preparePdfium) }

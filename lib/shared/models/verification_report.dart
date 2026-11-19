@@ -17,6 +17,10 @@ class VerificationReport {
 
   final String? failureMessage;
 
+  final bool keepsText;
+  final List<int> rasterizedPageNumbers;
+  final String? modeNote;
+
   const VerificationReport({
     required this.canOpen,
     required this.pageCountMatch,
@@ -30,6 +34,9 @@ class VerificationReport {
     required this.finalPdfPath,
     required this.fileSize,
     this.failureMessage,
+    this.keepsText = false,
+    this.rasterizedPageNumbers = const [],
+    this.modeNote,
   });
 
   VerificationReport withPath(String newPath) => VerificationReport(
@@ -45,6 +52,27 @@ class VerificationReport {
     finalPdfPath: newPath,
     fileSize: fileSize,
     failureMessage: failureMessage,
+    keepsText: keepsText,
+    rasterizedPageNumbers: rasterizedPageNumbers,
+    modeNote: modeNote,
+  );
+
+  VerificationReport withModeNote(String note) => VerificationReport(
+    canOpen: canOpen,
+    pageCountMatch: pageCountMatch,
+    expectedPages: expectedPages,
+    actualPages: actualPages,
+    redactedAreasAreSolidBlack: redactedAreasAreSolidBlack,
+    totalAreasVerified: totalAreasVerified,
+    noTextLayer: noTextLayer,
+    noHiddenAttachments: noHiddenAttachments,
+    sha256Digest: sha256Digest,
+    finalPdfPath: finalPdfPath,
+    fileSize: fileSize,
+    failureMessage: failureMessage,
+    keepsText: keepsText,
+    rasterizedPageNumbers: rasterizedPageNumbers,
+    modeNote: note,
   );
 
   bool get isPassed =>

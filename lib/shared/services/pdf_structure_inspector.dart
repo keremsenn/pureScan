@@ -50,7 +50,17 @@ class PdfStructureInspector {
     r'(^|[\s\]\)>])(BT|ET|Tj|TJ|Tf|Td|TD|Tm|T\*)(?=[\s\[\(<]|$)',
   );
 
-  static PdfInspectionResult inspect(Uint8List bytes) {
+  static const Set<String> _allowedInPdfMode = {
+    '/Font',
+    '/FontDescriptor',
+    '/SMask',
+    '/Mask',
+  };
+
+  static PdfInspectionResult inspect(
+    Uint8List bytes, {
+    bool keepsText = false,
+  }) {
     final s = latin1.decode(bytes);
     final problems = <String>[];
 
@@ -68,6 +78,13 @@ class PdfStructureInspector {
     for (final o in objects) {
       final dict = o.dict;
       for (final entry in _forbiddenNames.entries) {
+        if (keepsText && _allowedInPdfMode.contains(entry.key)) continue;
+        if (keepsText &&
+            entry.key == '/Creator' &&
+            RegExp(r'/Creator\s*\(PDFium\)').hasMatch(dict) &&
+            RegExp(r'/Creator').allMatches(dict).length == 1) {
+          continue;
+        }
         if (_hasName(dict, entry.key)) {
           problems.add('Yasaklı öğe bulundu: ${entry.value} (${entry.key}).');
         }
@@ -87,6 +104,7 @@ class PdfStructureInspector {
       }
 
       if (o.stream != null) {
+        if (keepsText) continue;
         final content = _decodeStream(dict, o.stream!);
         if (content == null) {
           problems.add('Çözülemeyen bir veri akışı bulundu.');
@@ -96,7 +114,7 @@ class PdfStructureInspector {
       }
     }
 
-    if (textStreams > 0) {
+    if (textStreams > 0 && !keepsText) {
       problems.add('Sayfa içeriğinde metin operatörü bulundu.');
     }
 
@@ -115,6 +133,12 @@ class PdfStructureInspector {
       if (_hasName(trailer, '/Encrypt')) {
         problems.add('Çıktı şifreli olmamalı.');
       }
+      if (keepsText) {
+        final orphans = _unreferencedObjects(objects, trailer);
+        if (orphans.isNotEmpty) {
+          problems.add('Dosyada kullanılmayan ${orphans.length} nesne var.');
+        }
+      }
     }
 
     return PdfInspectionResult(
@@ -123,6 +147,29 @@ class PdfStructureInspector {
       imageObjectCount: imageCount,
       objectCount: objects.length,
     );
+  }
+
+  static final RegExp _reference = RegExp(r'(\d+)\s+(\d+)\s+R(?![A-Za-z])');
+
+  static List<int> _unreferencedObjects(
+    List<_RawObject> objects,
+    String trailer,
+  ) {
+    final refs = <int>{};
+    for (final m in _reference.allMatches(trailer)) {
+      refs.add(int.parse(m.group(1)!));
+    }
+    for (final o in objects) {
+      for (final m in _reference.allMatches(o.dict)) {
+        if (int.parse(m.group(1)!) != o.number) {
+          refs.add(int.parse(m.group(1)!));
+        }
+      }
+    }
+    return [
+      for (final o in objects)
+        if (!refs.contains(o.number)) o.number,
+    ];
   }
 
   static SourcePdfFeatures detectSourceFeatures(Uint8List bytes) {
@@ -216,7 +263,11 @@ class PdfStructureInspector {
           break;
         }
         result.add(
-          _RawObject(dict, Uint8List.sublistView(bytes, dataStart, dataEnd)),
+          _RawObject(
+            int.parse(m.group(1)!),
+            dict,
+            Uint8List.sublistView(bytes, dataStart, dataEnd),
+          ),
         );
         final next = s.indexOf('endobj', dataEnd);
         if (next == -1) {
@@ -229,7 +280,13 @@ class PdfStructureInspector {
           problems.add('Kapanmamış PDF nesnesi.');
           break;
         }
-        result.add(_RawObject(s.substring(bodyStart, endObj), null));
+        result.add(
+          _RawObject(
+            int.parse(m.group(1)!),
+            s.substring(bodyStart, endObj),
+            null,
+          ),
+        );
         pos = endObj + 'endobj'.length;
       }
     }
@@ -276,9 +333,10 @@ class EmbeddedImageInfo {
 }
 
 class _RawObject {
+  final int number;
   final String dict;
   final Uint8List? stream;
-  _RawObject(this.dict, this.stream);
+  _RawObject(this.number, this.dict, this.stream);
 }
 
 class PdfInspectionResult {

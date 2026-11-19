@@ -1,0 +1,232 @@
+[
+  {
+    "file": "standart_font.pdf",
+    "pageCount": 2,
+    "redactions_page0": {
+      "secret": [
+        0.2387025464482668,
+        0.13652018639933752,
+        0.46620842428768383,
+        0.15936580123357705
+      ],
+      "iban_partial": [
+        0.27906550559676996,
+        0.21033254881652688,
+        0.3844234690946691,
+        0.22991448626665492
+      ],
+      "hidden_text": [
+        0.11764705882352941,
+        0.45724465558194777,
+        0.4369747899159664,
+        0.4809976247030879
+      ],
+      "image_right_half": [
+        0.2722689075630252,
+        0.5344418052256532,
+        0.4235294117647059,
+        0.6769596199524941
+      ]
+    },
+    "secrets_removed": [
+      "DENEME-GIZLI-8472",
+      "SIRRI-5566",
+      "GORUNMEZ-OCR-SIRRI-6655"
+    ],
+    "metadata_secrets": [
+      "YAZAR-SIRRI-1199",
+      "BASLIK-SIRRI-2288",
+      "KONU-SIRRI-3377",
+      "ANAHTAR-SIRRI-4466"
+    ],
+    "texts_kept_page0": [
+      "Hesap No:",
+      "kalan",
+      "Bu satir tamamen kalacak.",
+      "IBAN TR00 0000",
+      "Tablo hucresi",
+      "Resmin alti: kalacak metin"
+    ],
+    "texts_kept_page1": [
+      "Ikinci sayfa: dokunulmayacak metin",
+      "DENEME-GIZLI-8472"
+    ],
+    "untouched_image_rect": [
+      0.5378151260504201,
+      0.5344418052256532,
+      0.8403361344537815,
+      0.6769596199524941
+    ]
+  },
+  {
+    "file": "gomulu_font.pdf",
+    "pageCount": 2,
+    "redactions_page0": {
+      "secret": [
+        0.23578486081932773,
+        0.13898100139409517,
+        0.4498319225150998,
+        0.15845130684823153
+      ],
+      "iban_partial": [
+        0.2737814767020089,
+        0.21244181363429707,
+        0.3722822942653624,
+        0.22913063393635874
+      ],
+      "hidden_text": [
+        0.11764705882352941,
+        0.45724465558194777,
+        0.4369747899159664,
+        0.4809976247030879
+      ],
+      "image_right_half": [
+        0.2722689075630252,
+        0.5344418052256532,
+        0.4235294117647059,
+        0.6769596199524941
+      ]
+    },
+    "secrets_removed": [
+      "DENEME-GIZLI-8472",
+      "SIRRI-5566",
+      "GORUNMEZ-OCR-SIRRI-6655"
+    ],
+    "metadata_secrets": [
+      "YAZAR-SIRRI-1199",
+      "BASLIK-SIRRI-2288",
+      "KONU-SIRRI-3377",
+      "ANAHTAR-SIRRI-4466"
+    ],
+    "texts_kept_page0": [
+      "Hesap No:",
+      "kalan",
+      "Bu satır tamamen kalacak.",
+      "IBAN TR00 0000",
+      "Tablo hücresi",
+      "Resmin altı: kalacak metin"
+    ],
+    "texts_kept_page1": [
+      "İkinci sayfa: dokunulmayacak metin",
+      "DENEME-GIZLI-8472"
+    ],
+    "untouched_image_rect": [
+      0.5378151260504201,
+      0.5344418052256532,
+      0.8403361344537815,
+      0.6769596199524941
+    ]
+  },
+  {
+    "file": "iki_altkume_font.pdf",
+    "pageCount": 2,
+    "redactions_page0": {
+      "mid_line": [
+        0.5625109247800683,
+        0.1873515439429929,
+        0.6529698476070116,
+        0.20041567695961995
+      ],
+      "secret": [
+        0.21952942920332194,
+        0.497624703087886,
+        0.40322016868270744,
+        0.5118764845605701
+      ]
+    },
+    "secrets_removed": [
+      "SIRRI-7003",
+      "DENEME-GIZLI-8472"
+    ],
+    "metadata_secrets": [
+      "YAZAR-SIRRI-1199"
+    ],
+    "texts_kept_page0": [
+      "Satır 03: düz metin",
+      "karışık",
+      "devam",
+      "SIRRI-7002",
+      "SIRRI-7004",
+      "Hesap No:",
+      "kalan",
+      "zyx wvu 03"
+    ],
+    "texts_kept_page1": [
+      "İkinci sayfa: dokunulmayacak metin"
+    ]
+  },
+  {
+    "file": "resim_logo.pdf",
+    "pageCount": 2,
+    "redactions_page0": {
+      "secret": [
+        0.21178487569344143,
+        0.10555344352812779,
+        0.39525372160582983,
+        0.12224228195226673
+      ],
+      "photo_right_half": [
+        0.28907563025210087,
+        0.17814726840855108,
+        0.45714285714285713,
+        0.32066508313539194
+      ],
+      "logo_right_half": [
+        0.7563025210084033,
+        0.17814726840855108,
+        0.8403361344537815,
+        0.29691211401425177
+      ]
+    },
+    "secrets_removed": [
+      "DENEME-GIZLI-8472"
+    ],
+    "metadata_secrets": [
+      "YAZAR-SIRRI-1199"
+    ],
+    "texts_kept_page0": [
+      "Belge No:",
+      "kalan",
+      "Fotoğraf altı yazısı kalacak"
+    ],
+    "texts_kept_page1": [
+      "İkinci sayfa: logo dokunulmadan kalmalı"
+    ]
+  },
+  {
+    "file": "antet_blok.pdf",
+    "pageCount": 2,
+    "redactions_page0": {
+      "header_secret": [
+        0.3227832185120142,
+        0.05914845772423823,
+        0.47591429638261556,
+        0.07444655357233985
+      ],
+      "inner_secret": [
+        0.1833445444828322,
+        0.11369359068519429,
+        0.3317143031529018,
+        0.12760095301829721
+      ]
+    },
+    "secrets_removed": [
+      "ANTET-SIRRI-9911",
+      "IC-BLOK-SIRRI-3344"
+    ],
+    "metadata_secrets": [
+      "YAZAR-SIRRI-1199"
+    ],
+    "texts_kept_page0": [
+      "Firma Adı A.Ş.",
+      "Vergi No:",
+      "ve kalan",
+      "Sayfa 1 gövde metni kalacak"
+    ],
+    "texts_kept_page1": [
+      "ANTET-SIRRI-9911",
+      "IC-BLOK-SIRRI-3344",
+      "Sayfa 2 gövde metni kalacak"
+    ]
+  }
+]

@@ -8,6 +8,7 @@ import 'package:pure_scan/core/constants/app_constants.dart';
 import 'package:pure_scan/core/security/privacy_logger.dart';
 import 'package:pure_scan/core/security/temp_file_manager.dart';
 import 'package:pure_scan/core/theme/app_theme.dart';
+import 'package:pure_scan/features/document_editor/presentation/widgets/enhance_preview_dialog.dart';
 import 'package:pure_scan/shared/models/scanned_page.dart';
 import 'package:pure_scan/shared/providers/document_session_provider.dart';
 import 'package:pure_scan/shared/services/document_scanner_service.dart';
@@ -144,6 +145,19 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
     context.push('/redaction');
   }
 
+  Future<void> _enhance(ScannedPage page) async {
+    final apply = await showDialog<bool>(
+      context: context,
+      useSafeArea: false,
+      builder: (_) => EnhancePreviewDialog(imagePath: page.currentImagePath),
+    );
+    if (apply != true) return;
+    await _run(
+      () => ref.read(documentSessionProvider.notifier).enhancePage(page.id),
+      'Sayfa netleştirilemedi.',
+    );
+  }
+
   Widget _buildSelectionBar(List<ScannedPage> pages) {
     final checked = pages.where((p) => !_unchecked.contains(p.id)).length;
     final allChecked = checked == pages.length;
@@ -274,7 +288,7 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
                         Expanded(
                           child: Text(
                             session.sourcePdfPath == null
-                                ? 'Sayfaları sürükleyerek sıralayın. Kırpma, döndürme ve okunurluk için ⋮ menüsünü kullanın.'
+                                ? 'Sayfaları sürükleyerek sıralayın. Kırpma, döndürme ve netleştirme için ⋮ menüsünü kullanın.'
                                 : session.canKeepAsPdf
                                 ? 'Belge PDF olarak korunacak. Sayfaları sıralayabilir veya silebilirsiniz; döndürme, kırpma ve fotoğraf ekleme belgeyi görüntüye çevirir.'
                                 : 'Yaptığınız düzenlemeler nedeniyle belge görüntü olarak oluşturulacak.',
@@ -441,9 +455,11 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
                   case 'crop':
                     context.push('/crop/${page.id}');
                   case 'enhance':
+                    await _enhance(page);
+                  case 'undo-enhance':
                     await _run(
-                      () => notifier.enhancePage(page.id),
-                      'Okunurluk iyileştirilemedi.',
+                      () => notifier.undoEnhance(page.id),
+                      'Netleştirme geri alınamadı.',
                     );
                   case 'delete':
                     await _run(
@@ -458,15 +474,22 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
                   value: 'crop',
                   child: Text('Kenarları kırp'),
                 ),
-                PopupMenuItem(
-                  value: 'enhance',
-                  enabled: !page.isEnhanced,
-                  child: Text(
-                    page.isEnhanced
-                        ? 'Okunurluk iyileştirildi'
-                        : 'Okunurluğu iyileştir',
-                  ),
-                ),
+                if (page.sourcePageIndex == null)
+                  if (page.preEnhancePath != null)
+                    const PopupMenuItem(
+                      value: 'undo-enhance',
+                      child: Text('Netleştirmeyi geri al'),
+                    )
+                  else
+                    PopupMenuItem(
+                      value: 'enhance',
+                      enabled: !page.isEnhanced,
+                      child: Text(
+                        page.isEnhanced
+                            ? 'Netleştirildi'
+                            : 'Yazıları netleştir',
+                      ),
+                    ),
                 const PopupMenuItem(
                   value: 'delete',
                   child: Text(

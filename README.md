@@ -40,7 +40,7 @@ Bu kontroller kullanıcının yanlış veya eksik seçim yapmasını engellemez.
 
 - Kamerayla tek veya çok sayfalı tarama
 - Telefondaki PDF ve fotoğrafları içe aktarma, şifreli PDF için şifre sorma
-- Sayfa ekleme, silme, sıralama, 90° döndürme, kenar kırpma ve okunurluk iyileştirme
+- Sayfa ekleme, silme, sıralama, 90° döndürme, kenar kırpma ve yazı netleştirme
 - Bulanık veya düşük çözünürlüklü sayfa uyarısı
 - Yakınlaştırarak alan seçme; seçimleri taşıma, boyutlandırma, silme, geri ve ileri alma
 - Döndürme ve kırpmadan sonra seçimlerin otomatik olarak doğru yere taşınması

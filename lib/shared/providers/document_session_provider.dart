@@ -273,20 +273,41 @@ class DocumentSessionNotifier extends Notifier<SessionState> {
     final page = state.pages[pageIndex];
     if (page.isEnhanced) return;
 
-    final decoded = img.decodePng(
-      await File(page.currentImagePath).readAsBytes(),
+    final sharpened = await ImageProcessingService.sharpenFile(
+      page.currentImagePath,
     );
-    if (decoded == null) throw Exception('Sayfa görüntüsü okunamadı.');
-    final enhanced = ImageProcessingService.enhance(decoded);
+    final sessionDir = await _ensureSessionDir();
+    final newPath = TempFileManager.newPageImagePath(sessionDir, page.id);
+    await ImageSanitizer.writePng(sharpened, newPath);
 
-    final updatedPage = await _replacePageImage(
-      page,
-      enhanced,
-      page.copyWith(isEnhanced: true),
-    );
     final pages = List<ScannedPage>.from(state.pages)
-      ..[pageIndex] = updatedPage;
+      ..[pageIndex] = page.copyWith(
+        currentImagePath: newPath,
+        isEnhanced: true,
+        preEnhancePath: page.currentImagePath,
+      );
     state = state.copyWith(pages: pages);
+  }
+
+  Future<void> undoEnhance(String pageId) async {
+    final pageIndex = state.pages.indexWhere((p) => p.id == pageId);
+    if (pageIndex == -1) return;
+    final page = state.pages[pageIndex];
+    final previous = page.preEnhancePath;
+    if (!page.isEnhanced || previous == null) return;
+
+    final pages = List<ScannedPage>.from(state.pages)
+      ..[pageIndex] = page.copyWith(
+        currentImagePath: previous,
+        isEnhanced: false,
+        clearPreEnhancePath: true,
+      );
+    state = state.copyWith(pages: pages);
+
+    FileImage(File(page.currentImagePath)).evict();
+    try {
+      await File(page.currentImagePath).delete();
+    } catch (_) {}
   }
 
   Future<ScannedPage> _replacePageImage(
@@ -300,15 +321,17 @@ class DocumentSessionNotifier extends Notifier<SessionState> {
 
     final oldPath = page.currentImagePath;
     FileImage(File(oldPath)).evict();
-    if (oldPath != page.originalImagePath) {
+    for (final path in {oldPath, ?page.preEnhancePath}) {
+      if (path == page.originalImagePath) continue;
       try {
-        await File(oldPath).delete();
+        await File(path).delete();
       } catch (_) {}
     }
     return base.copyWith(
       currentImagePath: newPath,
       width: newImage.width,
       height: newImage.height,
+      clearPreEnhancePath: true,
     );
   }
 
@@ -381,7 +404,11 @@ class DocumentSessionNotifier extends Notifier<SessionState> {
     );
 
     for (final p in removed) {
-      for (final path in {p.currentImagePath, p.originalImagePath}) {
+      for (final path in {
+        p.currentImagePath,
+        p.originalImagePath,
+        ?p.preEnhancePath,
+      }) {
         try {
           await File(path).delete();
         } catch (_) {}

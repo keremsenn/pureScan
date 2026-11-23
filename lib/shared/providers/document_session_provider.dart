@@ -166,6 +166,18 @@ class DocumentSessionNotifier extends Notifier<SessionState> {
     }
   }
 
+  Future<void> addScannedPages(List<String> paths) async {
+    try {
+      for (final path in paths) {
+        await addPageFromImage(File(path));
+      }
+    } finally {
+      for (final path in paths) {
+        await TempFileManager.deleteIfPrivateTemp(path);
+      }
+    }
+  }
+
   void setPages(
     List<ScannedPage> pages, {
     SourcePdfFeatures? sourceFeatures,

@@ -1,9 +1,13 @@
 package com.purescan.pure_scan
 
+import android.content.Intent
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.WindowManager
+import com.google.mlkit.vision.documentscanner.GmsDocumentScannerOptions
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanning
+import com.google.mlkit.vision.documentscanner.GmsDocumentScanningResult
 import com.purescan.pure_scan.redaction.PdfBoxRedactor
 import com.purescan.pure_scan.redaction.UnsupportedPageException
 import com.tom_roush.pdfbox.android.PDFBoxResourceLoader
@@ -16,6 +20,7 @@ import java.util.concurrent.Executors
 class MainActivity : FlutterActivity() {
     private val worker = Executors.newSingleThreadExecutor()
     private val main = Handler(Looper.getMainLooper())
+    private var pendingScan: MethodChannel.Result? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -28,6 +33,14 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         PDFBoxResourceLoader.init(applicationContext)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "purescan/scanner")
+            .setMethodCallHandler { call, result ->
+                if (call.method != "scan") {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                startScanner(call.argument<Int>("maxPages") ?: 1, result)
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "purescan/pdfbox")
             .setMethodCallHandler { call, result ->
                 if (call.method != "redact") {
@@ -58,5 +71,51 @@ class MainActivity : FlutterActivity() {
                     main.post { result.success(reply) }
                 }
             }
+    }
+
+    private fun startScanner(maxPages: Int, result: MethodChannel.Result) {
+        if (pendingScan != null) {
+            result.error("busy", null, null)
+            return
+        }
+        val options = GmsDocumentScannerOptions.Builder()
+            .setGalleryImportAllowed(false)
+            .setPageLimit(maxPages.coerceAtLeast(1))
+            .setResultFormats(GmsDocumentScannerOptions.RESULT_FORMAT_JPEG)
+            .setScannerMode(GmsDocumentScannerOptions.SCANNER_MODE_BASE_WITH_FILTER)
+            .build()
+        GmsDocumentScanning.getClient(options).getStartScanIntent(this)
+            .addOnSuccessListener { sender ->
+                pendingScan = result
+                try {
+                    startIntentSenderForResult(sender, SCAN_REQUEST, null, 0, 0, 0)
+                } catch (e: Exception) {
+                    pendingScan = null
+                    result.success(mapOf("available" to false))
+                }
+            }
+            .addOnFailureListener { result.success(mapOf("available" to false)) }
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != SCAN_REQUEST) {
+            super.onActivityResult(requestCode, resultCode, data)
+            return
+        }
+        val result = pendingScan ?: return
+        pendingScan = null
+        val pages = if (resultCode == RESULT_OK) {
+            GmsDocumentScanningResult.fromActivityResultIntent(data)?.pages.orEmpty()
+        } else {
+            emptyList()
+        }
+        result.success(
+            mapOf("available" to true, "paths" to pages.mapNotNull { it.imageUri.path }),
+        )
+    }
+
+    private companion object {
+        const val SCAN_REQUEST = 4107
     }
 }

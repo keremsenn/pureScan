@@ -11,6 +11,7 @@ import 'package:pure_scan/core/theme/app_theme.dart';
 import 'package:pure_scan/shared/providers/document_session_provider.dart';
 import 'package:pdfx/pdfx.dart' show PdfDocument;
 import 'package:pure_scan/core/security/temp_file_manager.dart';
+import 'package:pure_scan/shared/services/document_scanner_service.dart';
 import 'package:pure_scan/shared/services/image_sanitizer.dart';
 import 'package:pure_scan/shared/services/pdf_rasterizer_service.dart';
 import 'package:pure_scan/shared/services/pdf_structure_inspector.dart';
@@ -42,6 +43,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<void> _handleScanCamera() async {
+    final notifier = ref.read(documentSessionProvider.notifier);
+    final paths = await DocumentScannerService.scan(
+      maxPages: AppConstants.maxPages,
+    );
+    if (!mounted) return;
+    if (paths != null) {
+      if (paths.isEmpty) return;
+      _setLoading(true, 'Taranan sayfalar hazırlanıyor...');
+      try {
+        await notifier.initSession();
+        await notifier.addScannedPages(paths);
+        if (mounted) context.push('/pages');
+      } catch (e) {
+        PrivacyLogger.logError('SCAN_IMPORT_FAILED', e);
+        await notifier.cancelSession();
+        _showError('Taranan sayfalar eklenemedi.');
+      } finally {
+        if (mounted) _setLoading(false);
+      }
+      return;
+    }
+
     final status = await Permission.camera.request();
     if (!status.isGranted) {
       _showError('Kamera izni verilmedi. Belge taramak için izin gereklidir.');

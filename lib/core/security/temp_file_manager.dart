@@ -11,7 +11,11 @@ class TempFileManager {
   static const String shareDirName = 'pure_scan_share';
   static const Uuid _uuid = Uuid();
 
-  static const List<String> _pluginTempDirs = ['file_picker', 'share_plus'];
+  static const List<String> _pluginTempDirs = [
+    'file_picker',
+    'share_plus',
+    'mlkit_docscan_ui_client',
+  ];
   static final RegExp _pluginTempFile = RegExp(
     r'^(CAP|image_picker|scaled_|REC)',
     caseSensitive: false,

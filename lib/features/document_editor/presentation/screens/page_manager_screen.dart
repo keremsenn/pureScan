@@ -10,6 +10,7 @@ import 'package:pure_scan/core/security/temp_file_manager.dart';
 import 'package:pure_scan/core/theme/app_theme.dart';
 import 'package:pure_scan/shared/models/scanned_page.dart';
 import 'package:pure_scan/shared/providers/document_session_provider.dart';
+import 'package:pure_scan/shared/services/document_scanner_service.dart';
 import 'package:pure_scan/shared/services/image_sanitizer.dart';
 
 class PageManagerScreen extends ConsumerStatefulWidget {
@@ -75,6 +76,16 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
       _snack(
         'En fazla ${AppConstants.maxPages} sayfa eklenebilir.',
         color: AppTheme.accentAmber,
+      );
+      return;
+    }
+    final paths = await DocumentScannerService.scan(maxPages: _remainingSlots);
+    if (!mounted) return;
+    if (paths != null) {
+      if (paths.isEmpty) return;
+      await _run(
+        () => ref.read(documentSessionProvider.notifier).addScannedPages(paths),
+        'Taranan sayfalar eklenemedi.',
       );
       return;
     }

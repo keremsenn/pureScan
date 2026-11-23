@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -58,24 +59,43 @@ class _PureScanAppState extends State<PureScanApp> with WidgetsBindingObserver {
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       routerConfig: appRouter,
-      builder: (context, child) => Stack(
-        children: [
-          if (child != null) child,
-          if (_obscured)
-            const Positioned.fill(
-              child: ColoredBox(
-                color: AppTheme.primaryDark,
-                child: Center(
-                  child: Icon(
-                    Icons.shield_outlined,
-                    size: 64,
-                    color: AppTheme.textMuted,
-                  ),
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        final navBar = media.viewPadding.bottom;
+        return ColoredBox(
+          color: Theme.of(context).scaffoldBackgroundColor,
+          child: Padding(
+            padding: EdgeInsets.only(bottom: navBar),
+            child: MediaQuery(
+              data: media.copyWith(
+                padding: media.padding.copyWith(bottom: 0),
+                viewPadding: media.viewPadding.copyWith(bottom: 0),
+                viewInsets: media.viewInsets.copyWith(
+                  bottom: max(0, media.viewInsets.bottom - navBar),
                 ),
               ),
+              child: Stack(
+                children: [
+                  if (child != null) child,
+                  if (_obscured)
+                    const Positioned.fill(
+                      child: ColoredBox(
+                        color: AppTheme.primaryDark,
+                        child: Center(
+                          child: Icon(
+                            Icons.shield_outlined,
+                            size: 64,
+                            color: AppTheme.textMuted,
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
-        ],
-      ),
+          ),
+        );
+      },
     );
   }
 }

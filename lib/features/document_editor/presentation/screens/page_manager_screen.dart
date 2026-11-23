@@ -22,6 +22,7 @@ class PageManagerScreen extends ConsumerStatefulWidget {
 
 class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
   bool _busy = false;
+  final Set<String> _unchecked = {};
 
   void _snack(String text, {Color? color}) {
     if (!mounted) return;
@@ -98,13 +99,83 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
     context.push('/camera?append=1');
   }
 
-  void _proceedToRedaction() {
+  Future<void> _proceedToRedaction() async {
     final session = ref.read(documentSessionProvider);
     if (session.pages.isEmpty) {
       _snack('Lütfen en az bir sayfa ekleyin.');
       return;
     }
+    final excluded = {
+      for (final p in session.pages)
+        if (_unchecked.contains(p.id)) p.id,
+    };
+    if (excluded.length == session.pages.length) {
+      _snack('Lütfen en az bir sayfa işaretleyin.');
+      return;
+    }
+    if (excluded.isNotEmpty) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('${excluded.length} sayfa çıkarılsın mı?'),
+          content: const Text(
+            'İşaretli olmayan sayfalar yeni belgeye eklenmez. Orijinal belgeniz değişmez.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Vazgeç'),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Çıkar ve devam et'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+      await _run(
+        () => ref.read(documentSessionProvider.notifier).removePages(excluded),
+        'Sayfalar çıkarılamadı.',
+      );
+      _unchecked.removeAll(excluded);
+    }
+    if (!mounted || ref.read(documentSessionProvider).pages.isEmpty) return;
     context.push('/redaction');
+  }
+
+  Widget _buildSelectionBar(List<ScannedPage> pages) {
+    final checked = pages.where((p) => !_unchecked.contains(p.id)).length;
+    final allChecked = checked == pages.length;
+    return InkWell(
+      onTap: () => setState(() {
+        if (allChecked) {
+          _unchecked.addAll(pages.map((p) => p.id));
+        } else {
+          _unchecked.clear();
+        }
+      }),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+        child: Row(
+          children: [
+            IgnorePointer(
+              child: Checkbox(
+                tristate: true,
+                value: allChecked ? true : (checked == 0 ? false : null),
+                onChanged: (_) {},
+              ),
+            ),
+            const Text('Tümünü seç'),
+            const Spacer(),
+            Text(
+              '$checked / ${pages.length} sayfa',
+              style: const TextStyle(fontSize: 12, color: AppTheme.textMuted),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<bool> _confirmLeave() async {
@@ -216,6 +287,7 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
                       ],
                     ),
                   ),
+                  _buildSelectionBar(pages),
                   if (_busy) const LinearProgressIndicator(minHeight: 2),
                   Expanded(
                     child: ReorderableListView.builder(
@@ -250,7 +322,7 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
                           onPressed: _busy ? null : _proceedToRedaction,
                           icon: const Icon(Icons.shield_outlined),
                           label: Text(
-                            'Kaldırılacak Alanları Seç (${pages.length} Sayfa)',
+                            'Kaldırılacak Alanları Seç (${pages.where((p) => !_unchecked.contains(p.id)).length} Sayfa)',
                           ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppTheme.primaryBlue,
@@ -280,8 +352,18 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
+            Checkbox(
+              value: !_unchecked.contains(page.id),
+              onChanged: (v) => setState(() {
+                if (v == true) {
+                  _unchecked.remove(page.id);
+                } else {
+                  _unchecked.add(page.id);
+                }
+              }),
+            ),
             const Icon(Icons.drag_indicator, color: AppTheme.textMuted),
-            const SizedBox(width: 8),
+            const SizedBox(width: 6),
             ClipRRect(
               borderRadius: BorderRadius.circular(8),
               child: SizedBox(

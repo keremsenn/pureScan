@@ -353,16 +353,20 @@ class DocumentSessionNotifier extends Notifier<SessionState> {
     );
   }
 
-  Future<void> removePage(String pageId) async {
-    final removed = state.pages.where((p) => p.id == pageId).toList();
-    final updatedPages = state.pages.where((p) => p.id != pageId).toList();
+  Future<void> removePage(String pageId) => removePages({pageId});
+
+  Future<void> removePages(Set<String> pageIds) async {
+    final removed = state.pages.where((p) => pageIds.contains(p.id)).toList();
+    final updatedPages = state.pages
+        .where((p) => !pageIds.contains(p.id))
+        .toList();
     for (int i = 0; i < updatedPages.length; i++) {
       updatedPages[i] = updatedPages[i].copyWith(pageIndex: i);
     }
 
     final updatedRedactions = Map<String, List<RedactionArea>>.from(
       state.redactionsMap,
-    )..remove(pageId);
+    )..removeWhere((id, _) => pageIds.contains(id));
 
     final nextActive = updatedPages.isEmpty
         ? 0

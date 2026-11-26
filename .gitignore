@@ -59,3 +59,5 @@ coverage/
 *.apk
 *.aab
 *.ipa
+
+test/ui/screenshots/

@@ -1,0 +1,11 @@
+{
+  "plugin": "flutter-modern-ui",
+  "version": "1.7.0",
+  "files": [
+    "contrast_test.dart",
+    "layout_smoke_test.dart",
+    "sheets_test.dart",
+    "ui_harness.dart",
+    "visual_test.dart"
+  ]
+}

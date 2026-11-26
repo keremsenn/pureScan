@@ -70,10 +70,7 @@ class _EnhancePreviewDialogState extends State<EnhancePreviewDialog> {
                     child: Text(
                       'Bu sayfa fazla bulanık, yeniden çekmeniz daha iyi olur.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.accentAmber,
-                      ),
+                      style: TextStyle(fontSize: 12, color: AppTheme.warning),
                     ),
                   ),
                 Padding(

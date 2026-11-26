@@ -48,7 +48,7 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
     super.dispose();
   }
 
-  void _snack(String text, Color color) {
+  void _snack(String text, [Color? color]) {
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,
@@ -62,18 +62,18 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
 
       switch (outcome) {
         case ShareOutcome.shared:
-          _snack('Paylaşım ekranında bir hedef seçildi.', AppTheme.accentGreen);
+          _snack('Paylaşım ekranında bir hedef seçildi.', AppTheme.success);
         case ShareOutcome.dismissed:
-          _snack('Paylaşım iptal edildi.', AppTheme.surfaceDark);
+          _snack('Paylaşım iptal edildi.');
         case ShareOutcome.unknown:
           break;
       }
     } on ShareBlockedException catch (e) {
       PrivacyLogger.logError('SHARE_BLOCKED', e);
-      _snack(e.message, AppTheme.accentRed);
+      _snack(e.message, AppTheme.danger);
     } catch (e) {
       PrivacyLogger.logError('SHARE_FAILED', e);
-      _snack('Paylaşım yapılamadı.', AppTheme.accentRed);
+      _snack('Paylaşım yapılamadı.', AppTheme.danger);
     } finally {
       if (mounted) setState(() => _isSharing = false);
     }
@@ -84,16 +84,13 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
     try {
       final saved = await ShareGuardService.saveVerifiedPdf(report: report);
       if (saved) {
-        _snack(
-          'Temiz dosya seçtiğiniz konuma kaydedildi.',
-          AppTheme.accentGreen,
-        );
+        _snack('Temiz dosya seçtiğiniz konuma kaydedildi.', AppTheme.success);
       }
     } on ShareBlockedException catch (e) {
-      _snack(e.message, AppTheme.accentRed);
+      _snack(e.message, AppTheme.danger);
     } catch (e) {
       PrivacyLogger.logError('SAVE_FAILED', e);
-      _snack('Dosya kaydedilemedi.', AppTheme.accentRed);
+      _snack('Dosya kaydedilemedi.', AppTheme.danger);
     } finally {
       if (mounted) setState(() => _isSharing = false);
     }
@@ -111,32 +108,26 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
   @override
   Widget build(BuildContext context) {
     final report = ref.watch(processingProvider).verificationReport;
+    final text = Theme.of(context).textTheme;
 
     if (report == null || !report.isPassed) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Hata')),
-        body: Center(
+        appBar: AppBar(title: const Text('Dosya hazır değil')),
+        body: Padding(
+          padding: const EdgeInsets.all(AppSpace.lg),
           child: Column(
-            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.error_outline,
-                size: 64,
-                color: AppTheme.accentRed,
+              Text('Dosya kontrolden geçmedi', style: text.headlineSmall),
+              const SizedBox(height: AppSpace.xs),
+              Text(
+                'Hiçbir dosya kaydedilmedi veya paylaşılmadı.',
+                style: text.bodyMedium?.copyWith(color: AppTheme.inkSecondary),
               ),
-              const SizedBox(height: 16),
-              const Text(
-                'Dosya kontrol edilemedi, paylaşım yapılmadı',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  fontSize: 16,
-                  color: AppTheme.accentRed,
-                ),
-              ),
-              const SizedBox(height: 16),
-              ElevatedButton(
+              const SizedBox(height: AppSpace.lg),
+              FilledButton(
                 onPressed: () => context.go('/'),
-                child: const Text('Ana Ekrana Dön'),
+                child: const Text('Ana ekrana dön'),
               ),
             ],
           ),
@@ -144,55 +135,46 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
       );
     }
 
+    final rasterized = report.rasterizedPageNumbers;
+    final notes = [
+      AppConstants.postVerificationAdvisory,
+      if (rasterized.isNotEmpty)
+        'Sayfa ${rasterized.join(', ')} güvenle düzenlenemediği için görüntüye çevrildi.',
+      ?report.modeNote,
+    ].join(' ');
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Son Dosya'),
-        leading: IconButton(
-          icon: const Icon(Icons.home),
-          tooltip: 'Yeni belge',
-          onPressed: _isSharing ? null : _handleNewScan,
-        ),
+        title: const Text('Temiz dosya'),
+        actions: [
+          TextButton(
+            onPressed: _isSharing ? null : _handleNewScan,
+            child: const Text('Yeni belge'),
+          ),
+          const SizedBox(width: AppSpace.xs),
+        ],
       ),
       body: Column(
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            color: AppTheme.accentAmber.withValues(alpha: 0.12),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.info_outline,
-                  color: AppTheme.accentAmber,
-                  size: 20,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    [
-                      AppConstants.postVerificationAdvisory,
-                      if (report.keepsText &&
-                          report.rasterizedPageNumbers.isEmpty)
-                        'Belge PDF olarak korundu.',
-                      if (report.rasterizedPageNumbers.isNotEmpty)
-                        'Sayfa ${report.rasterizedPageNumbers.join(', ')} güvenle düzenlenemediği için görüntüye çevrildi.',
-                      ?report.modeNote,
-                    ].join(' '),
-                    style: const TextStyle(
-                      color: AppTheme.textLight,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13,
-                      height: 1.3,
-                    ),
-                  ),
-                ),
-              ],
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.md,
+              0,
+              AppSpace.md,
+              AppSpace.sm,
+            ),
+            child: Text(
+              notes,
+              style: text.bodySmall?.copyWith(
+                color: rasterized.isNotEmpty || report.modeNote != null
+                    ? AppTheme.warning
+                    : AppTheme.inkSecondary,
+              ),
             ),
           ),
-
           Expanded(
-            child: Container(
-              color: const Color(0xFF0F172A),
+            child: ColoredBox(
+              color: AppTheme.sunken,
               child: _pdfController != null
                   ? PdfView(
                       controller: _pdfController!,
@@ -200,90 +182,76 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
                       pageSnapping: false,
                       physics: const BouncingScrollPhysics(),
                       backgroundDecoration: const BoxDecoration(
-                        color: Color(0xFF0F172A),
+                        color: AppTheme.sunken,
                       ),
                     )
                   : const Center(child: CircularProgressIndicator()),
             ),
           ),
-
-          Container(
-            padding: const EdgeInsets.all(16),
+          DecoratedBox(
             decoration: const BoxDecoration(
-              color: AppTheme.surfaceDark,
-              border: Border(top: BorderSide(color: Color(0xFF334155))),
+              color: AppTheme.surface,
+              border: Border(top: BorderSide(color: AppTheme.line)),
             ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(
-                          Icons.verified,
-                          color: AppTheme.accentGreen,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 6),
-                        const Text(
-                          'Teknik kontroller geçti',
-                          style: TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                            color: AppTheme.accentGreen,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.md),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.verified_outlined,
+                        color: AppTheme.success,
+                        size: 20,
+                      ),
+                      const SizedBox(width: AppSpace.xs),
+                      Expanded(
+                        child: Text(
+                          'Dosya kontrol edildi',
+                          style: text.titleMedium?.copyWith(
+                            color: AppTheme.success,
                           ),
                         ),
-                      ],
-                    ),
-                    Text(
-                      FileUtils.formatBytes(report.fileSize),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.textMuted,
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-
-                _buildCheckItem(
-                  'Dosya açıldı; sayfa sayısı, sırası ve boyutları eşleşti (${report.actualPages} sayfa)',
-                ),
-                _buildCheckItem(
-                  'Seçilen ${report.totalAreasVerified} alan son dosyada düz siyah',
-                ),
-                _buildCheckItem(
-                  report.keepsText
-                      ? 'Seçilen alanlarda metin kalmadı; diğer yazılar seçilebilir'
-                      : 'Seçilebilir metin veya gizli metin katmanı yok',
-                ),
-                _buildCheckItem(
-                  'Ek, yorum, form, betik, eski sürüm veya kaynak bilgisi yok',
-                ),
-                _buildCheckItem(
-                  'Paylaşılan dosya = kontrol edilen dosya (SHA-256 ${report.sha256Digest.substring(0, 10)}…)',
-                ),
-
-                const SizedBox(height: 16),
-
-                SafeArea(
-                  child: Row(
+                    ],
+                  ),
+                  const SizedBox(height: AppSpace.xs),
+                  _buildCheckItem(
+                    '${report.totalAreasVerified} alan silindi ve siyahla kapatıldı',
+                  ),
+                  _buildCheckItem(
+                    report.keepsText
+                        ? 'Silinen yerlerde yazı kalmadı, diğer yazılar seçilebilir'
+                        : 'Dosyada gizli yazı katmanı yok',
+                  ),
+                  _buildCheckItem('Yorum, ek, form ve gizli belge bilgisi yok'),
+                  _buildCheckItem(
+                    'Paylaşacağınız dosya, kontrol edilen dosyanın aynısı',
+                  ),
+                  const SizedBox(height: AppSpace.xs),
+                  Text(
+                    '${report.actualPages} sayfa · ${FileUtils.formatBytes(report.fileSize)} · SHA-256 ${report.sha256Digest.substring(0, 12)}',
+                    style: AppTheme.mono,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: AppSpace.md),
+                  Row(
                     children: [
                       Expanded(
                         child: OutlinedButton.icon(
                           onPressed: _isSharing
                               ? null
                               : () => _handleSave(report),
-                          icon: const Icon(Icons.save_alt),
+                          icon: const Icon(Icons.download_outlined),
                           label: const Text('Kaydet'),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: AppSpace.sm),
                       Expanded(
-                        child: ElevatedButton.icon(
+                        child: FilledButton.icon(
                           onPressed: _isSharing
                               ? null
                               : () => _handleShare(report),
@@ -293,22 +261,17 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
                                   height: 16,
                                   child: CircularProgressIndicator(
                                     strokeWidth: 2,
-                                    color: Colors.white,
+                                    color: AppTheme.onAccent,
                                   ),
                                 )
-                              : const Icon(Icons.share_outlined),
+                              : const Icon(Icons.ios_share),
                           label: const Text('Paylaş'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.accentGreen,
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                          ),
                         ),
                       ),
                     ],
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
@@ -316,18 +279,22 @@ class _ResultScreenState extends ConsumerState<ResultScreen> {
     );
   }
 
-  Widget _buildCheckItem(String text) {
+  Widget _buildCheckItem(String label) {
+    final text = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.check, size: 14, color: AppTheme.accentGreen),
-          const SizedBox(width: 6),
+          const Padding(
+            padding: EdgeInsets.only(top: 2),
+            child: Icon(Icons.check, size: 14, color: AppTheme.success),
+          ),
+          const SizedBox(width: AppSpace.xs),
           Expanded(
             child: Text(
-              text,
-              style: const TextStyle(fontSize: 11, color: AppTheme.textMuted),
-              overflow: TextOverflow.ellipsis,
+              label,
+              style: text.bodySmall?.copyWith(color: AppTheme.inkSecondary),
             ),
           ),
         ],

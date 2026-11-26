@@ -272,9 +272,11 @@ class _RedactionCanvasScreenState extends ConsumerState<RedactionCanvasScreen> {
 
     final drawMode = _mode == CanvasInteractionMode.draw;
 
+    final text = Theme.of(context).textTheme;
+
     return Scaffold(
       appBar: AppBar(
-        title: Text('Sayfa ${currentIndex + 1} / $totalPages'),
+        title: const Text('Silinecek yerler'),
         actions: [
           IconButton(
             icon: const Icon(Icons.undo),
@@ -300,15 +302,20 @@ class _RedactionCanvasScreenState extends ConsumerState<RedactionCanvasScreen> {
       ),
       body: Column(
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: AppTheme.surfaceDark,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.md,
+              0,
+              AppSpace.md,
+              AppSpace.xs,
+            ),
             child: SegmentedButton<CanvasInteractionMode>(
+              expandedInsets: EdgeInsets.zero,
               segments: const [
                 ButtonSegment(
                   value: CanvasInteractionMode.draw,
-                  icon: Icon(Icons.border_color, size: 18),
-                  label: Text('Seç / Düzenle'),
+                  icon: Icon(Icons.highlight_alt, size: 18),
+                  label: Text('İşaretle'),
                 ),
                 ButtonSegment(
                   value: CanvasInteractionMode.panZoom,
@@ -323,34 +330,27 @@ class _RedactionCanvasScreenState extends ConsumerState<RedactionCanvasScreen> {
                 _dragStart = null;
                 _dragCurrent = null;
               }),
-              style: SegmentedButton.styleFrom(
-                selectedBackgroundColor: AppTheme.primaryBlue,
-                selectedForegroundColor: Colors.white,
-                foregroundColor: AppTheme.textMuted,
-              ),
             ),
           ),
 
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            color: AppTheme.primaryDark,
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.md),
+            alignment: Alignment.centerLeft,
             child: _selectedAreaId != null
                 ? Row(
                     children: [
                       const Icon(
                         Icons.open_with,
                         size: 16,
-                        color: AppTheme.accentAmber,
+                        color: AppTheme.accent,
                       ),
-                      const SizedBox(width: 8),
-                      const Expanded(
+                      const SizedBox(width: AppSpace.xs),
+                      Expanded(
                         child: Text(
-                          'Taşımak için sürükleyin, boyut için köşeleri çekin.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.textLight,
-                          ),
+                          'Sürükleyerek taşıyın, köşelerden boyutlandırın.',
+                          style: text.bodySmall?.copyWith(color: AppTheme.ink),
                         ),
                       ),
                       TextButton.icon(
@@ -358,11 +358,11 @@ class _RedactionCanvasScreenState extends ConsumerState<RedactionCanvasScreen> {
                         icon: const Icon(
                           Icons.delete_outline,
                           size: 18,
-                          color: AppTheme.accentRed,
+                          color: AppTheme.danger,
                         ),
                         label: const Text(
                           'Sil',
-                          style: TextStyle(color: AppTheme.accentRed),
+                          style: TextStyle(color: AppTheme.danger),
                         ),
                       ),
                       TextButton(
@@ -371,23 +371,19 @@ class _RedactionCanvasScreenState extends ConsumerState<RedactionCanvasScreen> {
                       ),
                     ],
                   )
-                : Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    child: Text(
-                      drawMode
-                          ? 'Yeni alan için boş yere çizin. Değiştirmek için bir alana dokunun.'
-                          : 'İki parmakla yakınlaştırın, tek parmakla kaydırın.',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.textMuted,
-                      ),
+                : Text(
+                    drawMode
+                        ? 'Silinecek yerin üzerine parmağınızla kutu çizin. Değiştirmek için kutuya dokunun.'
+                        : 'İki parmakla yakınlaştırın, tek parmakla kaydırın.',
+                    style: text.bodySmall?.copyWith(
+                      color: AppTheme.inkSecondary,
                     ),
                   ),
           ),
 
           Expanded(
             child: Container(
-              color: const Color(0xFF0F172A),
+              color: AppTheme.sunken,
               child: Center(
                 child: InteractiveViewer(
                   transformationController: _transformationController,
@@ -416,8 +412,8 @@ class _RedactionCanvasScreenState extends ConsumerState<RedactionCanvasScreen> {
                               gaplessPlayback: false,
                               errorBuilder: (_, __, ___) => const Center(
                                 child: Text(
-                                  'Görüntü yüklenemedi',
-                                  style: TextStyle(color: Colors.red),
+                                  'Sayfa görüntüsü açılamadı',
+                                  style: TextStyle(color: AppTheme.danger),
                                 ),
                               ),
                             ),
@@ -456,17 +452,23 @@ class _RedactionCanvasScreenState extends ConsumerState<RedactionCanvasScreen> {
             ),
           ),
 
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          DecoratedBox(
             decoration: const BoxDecoration(
-              color: AppTheme.surfaceDark,
-              border: Border(top: BorderSide(color: Color(0xFF334155))),
+              color: AppTheme.surface,
+              border: Border(top: BorderSide(color: AppTheme.line)),
             ),
-            child: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.xs,
+                AppSpace.xs,
+                AppSpace.md,
+                AppSpace.md,
+              ),
               child: Row(
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.arrow_back_ios),
+                    icon: const Icon(Icons.chevron_left),
+                    tooltip: 'Önceki sayfa',
                     onPressed: currentIndex > 0
                         ? () => _goToPage(currentIndex - 1)
                         : null,
@@ -477,43 +479,33 @@ class _RedactionCanvasScreenState extends ConsumerState<RedactionCanvasScreen> {
                       children: [
                         Text(
                           'Sayfa ${currentIndex + 1} / $totalPages',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.textLight,
-                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: text.titleSmall,
                         ),
                         Text(
-                          'Bu sayfada ${redactions.length} · toplam ${session.totalRedactionsCount} alan',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.accentGreen,
-                          ),
+                          '${redactions.length} alan işaretli',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTheme.mono,
                         ),
                       ],
                     ),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.arrow_forward_ios),
+                    icon: const Icon(Icons.chevron_right),
+                    tooltip: 'Sonraki sayfa',
                     onPressed: currentIndex < totalPages - 1
                         ? () => _goToPage(currentIndex + 1)
                         : null,
                   ),
-                  const SizedBox(width: 8),
-                  ElevatedButton.icon(
+                  const SizedBox(width: AppSpace.xs),
+                  FilledButton(
                     onPressed: () {
                       setState(() => _selectedAreaId = null);
                       context.push('/review');
                     },
-                    icon: const Icon(Icons.check_circle_outline, size: 18),
-                    label: const Text('İncele'),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.accentGreen,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 12,
-                      ),
-                    ),
+                    child: const Text('Devam'),
                   ),
                 ],
               ),
@@ -543,11 +535,10 @@ class _RedactionCanvasScreenState extends ConsumerState<RedactionCanvasScreen> {
               height: r.height,
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.black.withValues(alpha: 0.85),
-                  border: Border.all(
-                    color: selected ? AppTheme.accentAmber : AppTheme.accentRed,
-                    width: (selected ? 2.5 : 2) / _zoom,
-                  ),
+                  color: AppTheme.redaction.withValues(alpha: 0.88),
+                  border: selected
+                      ? Border.all(color: AppTheme.accent, width: 2 / _zoom)
+                      : null,
                 ),
               ),
             ),
@@ -565,10 +556,10 @@ class _RedactionCanvasScreenState extends ConsumerState<RedactionCanvasScreen> {
                   height: handle,
                   child: Container(
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppTheme.surface,
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: AppTheme.accentAmber,
+                        color: AppTheme.accent,
                         width: 2 / _zoom,
                       ),
                     ),
@@ -590,8 +581,8 @@ class _RedactionCanvasScreenState extends ConsumerState<RedactionCanvasScreen> {
       child: IgnorePointer(
         child: Container(
           decoration: BoxDecoration(
-            color: AppTheme.accentRed.withValues(alpha: 0.35),
-            border: Border.all(color: AppTheme.accentAmber, width: 2 / _zoom),
+            color: AppTheme.redaction.withValues(alpha: 0.45),
+            border: Border.all(color: AppTheme.accent, width: 2 / _zoom),
           ),
         ),
       ),

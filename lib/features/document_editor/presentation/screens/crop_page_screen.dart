@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pure_scan/core/security/privacy_logger.dart';
@@ -97,7 +98,7 @@ class _CropPageScreenState extends ConsumerState<CropPageScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Sayfa kırpılamadı.'),
-            backgroundColor: AppTheme.accentRed,
+            backgroundColor: AppTheme.danger,
           ),
         );
       }
@@ -118,10 +119,20 @@ class _CropPageScreenState extends ConsumerState<CropPageScreen> {
       );
     }
 
+    final text = Theme.of(context).textTheme;
+    const editorBackground = Color(0xFF111110);
+
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: editorBackground,
       appBar: AppBar(
-        backgroundColor: Colors.black,
+        backgroundColor: editorBackground,
+        foregroundColor: Colors.white,
+        iconTheme: const IconThemeData(color: Colors.white),
+        titleTextStyle: text.titleLarge?.copyWith(
+          color: Colors.white,
+          fontSize: 18,
+        ),
+        systemOverlayStyle: SystemUiOverlayStyle.light,
         title: const Text('Sayfayı kırp'),
       ),
       body: Column(
@@ -165,51 +176,54 @@ class _CropPageScreenState extends ConsumerState<CropPageScreen> {
               ),
             ),
           ),
-          Container(
-            color: AppTheme.surfaceDark,
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.md,
+              AppSpace.xs,
+              AppSpace.md,
+              AppSpace.md,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'Köşelerden veya kenarlardan içeri çekin. '
+                  'İşaretlediğiniz alanlar yeni kenarlara göre taşınır.',
+                  textAlign: TextAlign.center,
+                  style: text.bodySmall?.copyWith(color: Colors.white70),
+                ),
+                const SizedBox(height: AppSpace.sm),
+                Row(
                   children: [
-                    const Text(
-                      'Köşelerden veya kenarlardan çekerek küçültün. '
-                      'Bu sayfadaki seçimler yeni kenarlara göre taşınır.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        foregroundColor: Colors.white,
+                        disabledForegroundColor: Colors.white38,
+                      ),
+                      onPressed: _busy || CropGeometry.isFull(_crop)
+                          ? null
+                          : () => setState(() => _crop = CropGeometry.full),
+                      child: const Text('Sıfırla'),
                     ),
-                    const SizedBox(height: 12),
-                    Row(
-                      children: [
-                        TextButton(
-                          onPressed: _busy || CropGeometry.isFull(_crop)
-                              ? null
-                              : () => setState(() => _crop = CropGeometry.full),
-                          child: const Text('Sıfırla'),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: ElevatedButton.icon(
-                            onPressed: _busy ? null : _apply,
-                            icon: _busy
-                                ? const SizedBox(
-                                    width: 16,
-                                    height: 16,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Icon(Icons.crop),
-                            label: const Text('Kırp'),
-                          ),
-                        ),
-                      ],
+                    const SizedBox(width: AppSpace.sm),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: _busy ? null : _apply,
+                        icon: _busy
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.crop),
+                        label: const Text('Kırp'),
+                      ),
                     ),
                   ],
                 ),
-              ),
+              ],
             ),
           ),
         ],

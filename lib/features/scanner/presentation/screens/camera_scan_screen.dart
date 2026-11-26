@@ -150,9 +150,7 @@ class _CameraScanScreenState extends ConsumerState<CameraScanScreen> {
     if (!_isInit || _controller == null) {
       return const Scaffold(
         backgroundColor: Colors.black,
-        body: Center(
-          child: CircularProgressIndicator(color: AppTheme.primaryBlue),
-        ),
+        body: Center(child: CircularProgressIndicator(color: AppTheme.accent)),
       );
     }
 
@@ -213,7 +211,7 @@ class _CameraScanScreenState extends ConsumerState<CameraScanScreen> {
                     IconButton(
                       icon: Icon(
                         _flashOn ? Icons.flash_on : Icons.flash_off,
-                        color: _flashOn ? AppTheme.accentAmber : Colors.white,
+                        color: _flashOn ? AppTheme.warning : Colors.white,
                       ),
                       onPressed: _toggleFlash,
                     ),
@@ -252,9 +250,7 @@ class _CameraScanScreenState extends ConsumerState<CameraScanScreen> {
                       decoration: BoxDecoration(
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white, width: 4),
-                        color: _isCapturing
-                            ? Colors.grey
-                            : AppTheme.primaryBlue,
+                        color: _isCapturing ? Colors.white54 : Colors.white,
                       ),
                       child: _isCapturing
                           ? const Center(
@@ -262,14 +258,14 @@ class _CameraScanScreenState extends ConsumerState<CameraScanScreen> {
                                 width: 24,
                                 height: 24,
                                 child: CircularProgressIndicator(
-                                  color: Colors.white,
+                                  color: AppTheme.paper,
                                   strokeWidth: 2,
                                 ),
                               ),
                             )
                           : const Icon(
                               Icons.camera_alt,
-                              color: Colors.white,
+                              color: AppTheme.paper,
                               size: 32,
                             ),
                     ),
@@ -279,7 +275,7 @@ class _CameraScanScreenState extends ConsumerState<CameraScanScreen> {
                     onPressed: _finishScanning,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: totalPages > 0
-                          ? AppTheme.accentGreen
+                          ? AppTheme.success
                           : Colors.grey[800],
                       padding: const EdgeInsets.symmetric(
                         horizontal: 16,

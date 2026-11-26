@@ -36,107 +36,112 @@ class _ProcessingScreenState extends ConsumerState<ProcessingScreen> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(processingProvider);
+    final text = Theme.of(context).textTheme;
+    final failed = state.phase == ProcessingPhase.failed;
 
     return PopScope(
-      canPop: state.phase == ProcessingPhase.failed,
+      canPop: failed,
       child: Scaffold(
         body: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (state.phase == ProcessingPhase.failed) ...[
-                    Container(
-                      padding: const EdgeInsets.all(20),
-                      decoration: BoxDecoration(
-                        color: AppTheme.accentRed.withValues(alpha: 0.12),
-                        shape: BoxShape.circle,
-                      ),
-                      child: const Icon(
-                        Icons.error_outline,
-                        color: AppTheme.accentRed,
-                        size: 64,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    const Text(
-                      'Dosya kontrol edilemedi, paylaşım yapılmadı',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.accentRed,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      state.errorMessage ??
-                          'Teknik güvenlik kontrolleri geçilemedi.',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: AppTheme.textMuted,
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-                    ElevatedButton(
-                      onPressed: () => context.pop(),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.surfaceDark,
-                      ),
-                      child: const Text('Düzenleme Ekranına Dön'),
-                    ),
-                  ] else ...[
-                    const SizedBox(
-                      width: 72,
-                      height: 72,
-                      child: CircularProgressIndicator(
-                        color: AppTheme.accentGreen,
-                        strokeWidth: 4,
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-                    const Text(
-                      'Yeni PDF hazırlanıyor',
-                      style: TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                        color: AppTheme.textLight,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      state.statusMessage,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        color: AppTheme.textMuted,
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 40),
-
-                    _buildStepItem(
-                      title: '1. Seçilen alanlar kaldırılıyor',
-                      isDone: state.progress >= 0.50,
-                      isActive: state.phase == ProcessingPhase.redactingPixels,
-                    ),
-                    const SizedBox(height: 16),
-                    _buildStepItem(
-                      title: '2. Yeni PDF oluşturuluyor',
-                      isDone: state.progress >= 0.85,
-                      isActive: state.phase == ProcessingPhase.buildingPdf,
-                    ),
-                    const SizedBox(height: 16),
-                    _buildStepItem(
-                      title: '3. Kaydedilen dosya üzerinde zorunlu kontroller',
-                      isDone: state.progress >= 1.0,
-                      isActive: state.phase == ProcessingPhase.verifyingOutput,
-                    ),
-                  ],
-                ],
+          child: LayoutBuilder(
+            builder: (context, constraints) => SingleChildScrollView(
+              padding: const EdgeInsets.all(AppSpace.lg),
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: constraints.maxHeight - AppSpace.lg * 2,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: failed
+                      ? [
+                          const Icon(
+                            Icons.gpp_maybe_outlined,
+                            color: AppTheme.danger,
+                            size: 40,
+                          ),
+                          const SizedBox(height: AppSpace.md),
+                          Text(
+                            'Dosya kontrolden geçmedi',
+                            style: text.headlineSmall,
+                          ),
+                          const SizedBox(height: AppSpace.xs),
+                          Text(
+                            'Hiçbir dosya kaydedilmedi veya paylaşılmadı.',
+                            style: text.bodyMedium?.copyWith(
+                              color: AppTheme.inkSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpace.md),
+                          Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.all(AppSpace.sm),
+                            decoration: BoxDecoration(
+                              color: AppTheme.dangerSoft,
+                              borderRadius: BorderRadius.circular(
+                                AppRadius.control,
+                              ),
+                            ),
+                            child: Text(
+                              state.errorMessage ??
+                                  'Güvenlik kontrollerinden biri geçilemedi.',
+                              style: text.bodySmall?.copyWith(
+                                color: AppTheme.danger,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpace.lg),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton(
+                              onPressed: () => context.pop(),
+                              child: const Text('Düzenlemeye dön'),
+                            ),
+                          ),
+                        ]
+                      : [
+                          Text(
+                            'Yeni PDF hazırlanıyor',
+                            style: text.headlineSmall,
+                          ),
+                          const SizedBox(height: AppSpace.xs),
+                          Text(
+                            state.statusMessage,
+                            style: text.bodyMedium?.copyWith(
+                              color: AppTheme.inkSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpace.lg),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(2),
+                            child: LinearProgressIndicator(
+                              value: state.progress <= 0
+                                  ? null
+                                  : state.progress,
+                              minHeight: 4,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpace.lg),
+                          _buildStepItem(
+                            title: 'İşaretli yerler siliniyor',
+                            isDone: state.progress >= 0.50,
+                            isActive:
+                                state.phase == ProcessingPhase.redactingPixels,
+                          ),
+                          _buildStepItem(
+                            title: 'Yeni PDF oluşturuluyor',
+                            isDone: state.progress >= 0.85,
+                            isActive:
+                                state.phase == ProcessingPhase.buildingPdf,
+                          ),
+                          _buildStepItem(
+                            title: 'Kaydedilen dosya kontrol ediliyor',
+                            isDone: state.progress >= 1.0,
+                            isActive:
+                                state.phase == ProcessingPhase.verifyingOutput,
+                          ),
+                        ],
+                ),
               ),
             ),
           ),
@@ -150,49 +155,33 @@ class _ProcessingScreenState extends ConsumerState<ProcessingScreen> {
     required bool isDone,
     required bool isActive,
   }) {
-    Color color = AppTheme.textMuted;
-    Widget icon = const Icon(
-      Icons.circle_outlined,
-      size: 18,
-      color: AppTheme.textMuted,
-    );
+    final text = Theme.of(context).textTheme;
+    final Widget icon = isDone
+        ? const Icon(Icons.check, size: 18, color: AppTheme.success)
+        : isActive
+        ? const SizedBox(
+            width: 14,
+            height: 14,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          )
+        : const Icon(Icons.remove, size: 18, color: AppTheme.line);
 
-    if (isDone) {
-      color = AppTheme.accentGreen;
-      icon = const Icon(
-        Icons.check_circle,
-        size: 18,
-        color: AppTheme.accentGreen,
-      );
-    } else if (isActive) {
-      color = AppTheme.primaryBlue;
-      icon = const SizedBox(
-        width: 16,
-        height: 16,
-        child: CircularProgressIndicator(
-          strokeWidth: 2,
-          color: AppTheme.primaryBlue,
-        ),
-      );
-    }
-
-    return Row(
-      children: [
-        icon,
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            title,
-            style: TextStyle(
-              color: color,
-              fontSize: 13,
-              fontWeight: isDone || isActive
-                  ? FontWeight.w600
-                  : FontWeight.normal,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.xs),
+      child: Row(
+        children: [
+          SizedBox(width: 20, child: Center(child: icon)),
+          const SizedBox(width: AppSpace.sm),
+          Expanded(
+            child: Text(
+              title,
+              style: text.bodyMedium?.copyWith(
+                color: isDone || isActive ? AppTheme.ink : AppTheme.inkMuted,
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

@@ -2,6 +2,7 @@ class AppConstants {
   AppConstants._();
 
   static const String appName = 'PureScan';
+  static const String appVersion = '1.0.0';
   static const String appTagline = 'Kalıcı Bilgi Kaldırma ve Belge Tarayıcı';
 
   static const String defaultOutputFileName = 'belge_temizlenmis.pdf';

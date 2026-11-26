@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:pure_scan/core/theme/app_theme.dart';
 import 'package:pure_scan/features/redaction/presentation/screens/review_and_warning_screen.dart';
 import 'package:pure_scan/shared/models/scanned_page.dart';
 import 'package:pure_scan/shared/providers/document_session_provider.dart';
+import 'package:pure_scan/shared/providers/settings_provider.dart';
 
 void main() {
   for (final (width, textScale) in [(320.0, 1.0), (360.0, 1.3), (411.0, 1.0)]) {
@@ -15,7 +17,11 @@ void main() {
         tester.view.devicePixelRatio = 3;
         addTearDown(tester.view.reset);
 
-        final container = ProviderContainer();
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final container = ProviderContainer(
+          overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+        );
         addTearDown(container.dispose);
         container.read(documentSessionProvider.notifier).setPages([
           for (var i = 0; i < 12; i++)
@@ -33,7 +39,7 @@ void main() {
           UncontrolledProviderScope(
             container: container,
             child: MaterialApp(
-              theme: AppTheme.darkTheme,
+              theme: AppTheme.theme,
               home: MediaQuery(
                 data: MediaQueryData(
                   size: Size(width, 800),

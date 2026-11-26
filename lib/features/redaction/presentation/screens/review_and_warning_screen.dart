@@ -5,6 +5,7 @@ import 'package:pure_scan/core/constants/app_constants.dart';
 import 'package:pure_scan/core/theme/app_theme.dart';
 import 'package:pure_scan/core/utils/file_utils.dart';
 import 'package:pure_scan/shared/providers/document_session_provider.dart';
+import 'package:pure_scan/shared/providers/settings_provider.dart';
 
 class ReviewAndWarningScreen extends ConsumerStatefulWidget {
   const ReviewAndWarningScreen({super.key});
@@ -24,10 +25,7 @@ class _ReviewAndWarningScreenState
     super.initState();
 
     _fileNameController = TextEditingController(
-      text: AppConstants.defaultOutputFileName.replaceAll(
-        RegExp(r'\.pdf$'),
-        '',
-      ),
+      text: ref.read(settingsProvider).defaultFileStem,
     );
   }
 
@@ -50,322 +48,195 @@ class _ReviewAndWarningScreenState
     final pages = session.pages;
     final totalRedactions = session.totalRedactionsCount;
     final keepsPdf = session.canKeepAsPdf;
+    final text = Theme.of(context).textTheme;
+    final perPage = [
+      for (int i = 0; i < pages.length; i++)
+        if ((session.redactionsMap[pages[i].id] ?? const []).isNotEmpty)
+          'Sayfa ${i + 1} · ${session.redactionsMap[pages[i].id]!.length}',
+    ];
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Son Kontrol ve Onay')),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: AppTheme.accentRed.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppTheme.accentRed, width: 1.5),
+      appBar: AppBar(title: const Text('Son kontrol')),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.md,
+                AppSpace.xs,
+                AppSpace.md,
+                AppSpace.lg,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Row(
-                    children: [
-                      Icon(
-                        Icons.warning_amber_rounded,
-                        color: AppTheme.accentRed,
-                        size: 24,
-                      ),
-                      SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'DİKKAT: KALICI BİLGİ KALDIRMA',
-                          style: TextStyle(
-                            color: AppTheme.accentRed,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 14,
-                            letterSpacing: 0.5,
+              children: [
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpace.md),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('$totalRedactions alan', style: text.displaySmall),
+                        const SizedBox(height: AppSpace.xxs),
+                        Text(
+                          'yeni dosyadan silinecek',
+                          style: text.bodyMedium?.copyWith(
+                            color: AppTheme.inkSecondary,
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    AppConstants.permanentRedactionWarning,
-                    style: TextStyle(
-                      color: AppTheme.textLight,
-                      fontWeight: FontWeight.w600,
-                      fontSize: 14,
-                      height: 1.5,
+                        const SizedBox(height: AppSpace.md),
+                        const Divider(),
+                        const SizedBox(height: AppSpace.sm),
+                        _buildSummaryRow('Toplam sayfa', '${pages.length}'),
+                        const SizedBox(height: AppSpace.xs),
+                        _buildSummaryRow(
+                          'Yeni dosya',
+                          keepsPdf
+                              ? 'PDF olarak kalır'
+                              : 'Görüntü olarak oluşur',
+                        ),
+                        const SizedBox(height: AppSpace.xs),
+                        _buildSummaryRow('Orijinal belge', 'Değişmez'),
+                        if (perPage.isNotEmpty) ...[
+                          const SizedBox(height: AppSpace.sm),
+                          Text(perPage.join('   '), style: AppTheme.mono),
+                        ],
+                      ],
                     ),
                   ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Hatırlatma: Aynı bilgi belgenin başka sayfalarında da bulunabilir. Uygulama yalnızca sizin seçtiğiniz alanları kaldırır.',
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.textMuted,
-                      height: 1.4,
+                ),
+                const SizedBox(height: AppSpace.lg),
+                _Notice(
+                  color: AppTheme.danger,
+                  title: 'Silinen bilgi geri getirilemez',
+                  body:
+                      '${AppConstants.permanentRedactionWarning} Aynı bilgi başka sayfalarda da geçiyorsa onları da işaretleyin.',
+                ),
+                const SizedBox(height: AppSpace.md),
+                _Notice(
+                  color: keepsPdf ? AppTheme.success : AppTheme.warning,
+                  title: keepsPdf
+                      ? 'Belge PDF olarak kalacak'
+                      : 'Belge görüntü olarak oluşturulacak',
+                  body: [
+                    if (!keepsPdf && session.keepAsPdfBlocker != null)
+                      '${session.keepAsPdfBlocker} PDF yapısı korunamıyor.',
+                    keepsPdf
+                        ? AppConstants.keepPdfNotice
+                        : AppConstants.rasterizationTradeOffNotice,
+                  ].join(' '),
+                ),
+                if (session.sourceFeatures?.droppedFeatureLabels.isNotEmpty ==
+                    true) ...[
+                  const SizedBox(height: AppSpace.md),
+                  _Notice(
+                    color: AppTheme.warning,
+                    title: 'Yeni dosyaya taşınmayacak öğeler',
+                    body: session.sourceFeatures!.droppedFeatureLabels.join(
+                      '\n',
                     ),
                   ),
                 ],
-              ),
-            ),
-
-            const SizedBox(height: 20),
-
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Belge ve Kaldırma Özeti',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                        color: AppTheme.textLight,
-                      ),
-                    ),
-                    const Divider(color: Color(0xFF334155), height: 24),
-                    _buildSummaryRow('Toplam sayfa', '${pages.length}'),
-                    const SizedBox(height: 10),
-                    _buildSummaryRow('Kaldırılacak alan', '$totalRedactions'),
-                    const SizedBox(height: 10),
-                    _buildSummaryRow('Kaynak dosya', 'Değiştirilmez'),
-                    const SizedBox(height: 12),
-
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (int i = 0; i < pages.length; i++)
-                          Chip(
-                            backgroundColor: const Color(0xFF0F172A),
-                            side: const BorderSide(color: Color(0xFF334155)),
-                            label: Text(
-                              'Sayfa ${i + 1}: ${(session.redactionsMap[pages[i].id] ?? []).length} alan',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: AppTheme.textLight,
-                              ),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ],
+                const SizedBox(height: AppSpace.lg),
+                Text('Dosya adı', style: text.titleSmall),
+                const SizedBox(height: AppSpace.xxs),
+                Text(
+                  'Belgedeki kişisel bilgileri içermeyen bir ad kullanın.',
+                  style: text.bodySmall,
                 ),
-              ),
-            ),
-
-            if (session.sourceFeatures?.droppedFeatureLabels.isNotEmpty ==
-                true) ...[
-              const SizedBox(height: 20),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text(
-                        'Kaynak belgede bulunan ve yeni dosyaya taşınmayacak öğeler',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 14,
-                          color: AppTheme.accentAmber,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      for (final label
-                          in session.sourceFeatures!.droppedFeatureLabels)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 2),
-                          child: Text(
-                            '• $label',
-                            style: const TextStyle(
-                              fontSize: 12,
-                              color: AppTheme.textLight,
-                              height: 1.4,
-                            ),
-                          ),
-                        ),
-                    ],
+                const SizedBox(height: AppSpace.xs),
+                TextField(
+                  controller: _fileNameController,
+                  style: text.bodyLarge,
+                  decoration: const InputDecoration(suffixText: '.pdf'),
+                ),
+                const SizedBox(height: AppSpace.md),
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  value: _understandTradeOffs,
+                  onChanged: (val) {
+                    setState(() {
+                      _understandTradeOffs = val ?? false;
+                    });
+                  },
+                  title: Text(
+                    keepsPdf
+                        ? 'Yalnızca işaretlediğim yerlerin silineceğini anladım.'
+                        : 'Yeni dosyada metin seçme, arama, formlar ve dijital imza olmayacağını anladım.',
+                    style: text.bodyMedium,
                   ),
                 ),
-              ),
-            ],
-
-            const SizedBox(height: 20),
-
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          keepsPdf
-                              ? Icons.picture_as_pdf_outlined
-                              : Icons.image_outlined,
-                          color: keepsPdf
-                              ? AppTheme.accentGreen
-                              : AppTheme.accentAmber,
-                          size: 20,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            keepsPdf
-                                ? 'Belge PDF olarak korunacak'
-                                : 'Belge görüntü olarak oluşturulacak',
-                            style: TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15,
-                              color: AppTheme.textLight,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    if (!keepsPdf && session.keepAsPdfBlocker != null)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Text(
-                          '${session.keepAsPdfBlocker} PDF yapısı korunamıyor.',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.accentAmber,
-                            height: 1.4,
-                          ),
-                        ),
-                      ),
-                    Text(
-                      keepsPdf
-                          ? AppConstants.keepPdfNotice
-                          : AppConstants.rasterizationTradeOffNotice,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.textMuted,
-                        height: 1.4,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      value: _understandTradeOffs,
-                      activeColor: AppTheme.accentGreen,
-                      onChanged: (val) {
-                        setState(() {
-                          _understandTradeOffs = val ?? false;
-                        });
-                      },
-                      title: Text(
-                        keepsPdf
-                            ? 'Yalnızca seçtiğim alanların kaldırılacağını, diğer sayfalardaki aynı bilgilerin kalabileceğini anladım.'
-                            : 'Yeni dosyada metin seçme, arama, ekran okuyucu desteği, formlar ve dijital imza olmayacağını anladım.',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppTheme.textLight,
-                        ),
-                      ),
-                    ),
-                  ],
+              ],
+            ),
+          ),
+          DecoratedBox(
+            decoration: const BoxDecoration(
+              color: AppTheme.surface,
+              border: Border(top: BorderSide(color: AppTheme.line)),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpace.md),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: _understandTradeOffs && pages.isNotEmpty
+                      ? _startProcessing
+                      : null,
+                  child: const Text('Yeni PDF oluştur'),
                 ),
               ),
             ),
-
-            const SizedBox(height: 20),
-
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Çıktı Dosyası Adı',
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 15,
-                        color: AppTheme.textLight,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    const Text(
-                      'Kaynak dosyadaki kişisel bilgileri taşımayan tarafsız dosya adı.',
-                      style: TextStyle(fontSize: 12, color: AppTheme.textMuted),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: _fileNameController,
-                      style: const TextStyle(color: AppTheme.textLight),
-                      decoration: InputDecoration(
-                        filled: true,
-                        fillColor: const Color(0xFF0F172A),
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(10),
-                          borderSide: const BorderSide(
-                            color: Color(0xFF334155),
-                          ),
-                        ),
-                        suffixText: '.pdf',
-                        suffixStyle: const TextStyle(color: AppTheme.textMuted),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 28),
-
-            ElevatedButton(
-              onPressed: _understandTradeOffs && pages.isNotEmpty
-                  ? _startProcessing
-                  : null,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppTheme.accentGreen,
-                padding: const EdgeInsets.symmetric(vertical: 16),
-              ),
-              child: const Text(
-                'Yeni PDF Oluştur ve Kontrol Et',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-              ),
-            ),
-            const SizedBox(height: 16),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
   Widget _buildSummaryRow(String label, String value) {
+    final text = Theme.of(context).textTheme;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Expanded(
           child: Text(
             label,
-            style: const TextStyle(color: AppTheme.textMuted, fontSize: 14),
+            style: text.bodyMedium?.copyWith(color: AppTheme.inkSecondary),
           ),
         ),
-        const SizedBox(width: 12),
+        const SizedBox(width: AppSpace.sm),
         Flexible(
-          child: Text(
-            value,
-            textAlign: TextAlign.end,
-            style: const TextStyle(
-              fontWeight: FontWeight.bold,
-              color: AppTheme.textLight,
-              fontSize: 14,
-            ),
-          ),
+          child: Text(value, textAlign: TextAlign.end, style: text.titleSmall),
         ),
       ],
+    );
+  }
+}
+
+class _Notice extends StatelessWidget {
+  final Color color;
+  final String title;
+  final String body;
+
+  const _Notice({required this.color, required this.title, required this.body});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      decoration: BoxDecoration(
+        border: Border(left: BorderSide(color: color, width: 3)),
+      ),
+      padding: const EdgeInsets.only(left: AppSpace.sm),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: text.titleSmall?.copyWith(color: color)),
+          const SizedBox(height: AppSpace.xxs),
+          Text(
+            body,
+            style: text.bodySmall?.copyWith(color: AppTheme.inkSecondary),
+          ),
+        ],
+      ),
     );
   }
 }

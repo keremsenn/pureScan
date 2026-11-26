@@ -8,6 +8,7 @@ import 'package:permission_handler/permission_handler.dart';
 import 'package:pure_scan/core/constants/app_constants.dart';
 import 'package:pure_scan/core/security/privacy_logger.dart';
 import 'package:pure_scan/core/theme/app_theme.dart';
+import 'package:pure_scan/shared/widgets/redaction_mark.dart';
 import 'package:pure_scan/shared/providers/document_session_provider.dart';
 import 'package:pdfx/pdfx.dart' show PdfDocument;
 import 'package:pure_scan/core/security/temp_file_manager.dart';
@@ -27,7 +28,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   bool _isLoading = false;
   String? _loadingMessage;
 
-  void _showError(String message, {Color color = AppTheme.accentRed}) {
+  void _showError(String message, {Color color = AppTheme.danger}) {
     if (!mounted) return;
     ScaffoldMessenger.of(
       context,
@@ -77,37 +78,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Future<String?> _askPassword() {
-    final controller = TextEditingController();
     return showDialog<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Şifreli PDF'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('Dosya açılamadı. Şifreli ise şifresini girin.'),
-            const SizedBox(height: 12),
-            TextField(
-              controller: controller,
-              obscureText: true,
-              autofocus: true,
-              decoration: const InputDecoration(labelText: 'Şifre'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Vazgeç'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, controller.text),
-            child: const Text('Aç'),
-          ),
-        ],
-      ),
-    ).whenComplete(controller.dispose);
+      builder: (_) => const _PasswordDialog(),
+    );
   }
 
   Future<void> _handleOpenPdf() async {
@@ -242,369 +216,286 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
     return Scaffold(
       appBar: AppBar(
-        title: Row(
+        titleSpacing: AppSpace.md,
+        title: const Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
-              Icons.shield_outlined,
-              color: AppTheme.accentGreen,
-              size: 24,
-            ),
-            const SizedBox(width: 8),
+            RedactionMark(width: 18, height: 8, color: AppTheme.accent),
+            SizedBox(width: AppSpace.xs),
             Text(AppConstants.appName),
           ],
         ),
       ),
       body: _isLoading
           ? Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const CircularProgressIndicator(color: AppTheme.primaryBlue),
-                  const SizedBox(height: 16),
-                  Text(
-                    _loadingMessage ?? 'İşleniyor...',
-                    style: const TextStyle(color: AppTheme.textMuted),
-                  ),
-                ],
+              child: Padding(
+                padding: const EdgeInsets.all(AppSpace.lg),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const CircularProgressIndicator(),
+                    const SizedBox(height: AppSpace.md),
+                    Text(
+                      _loadingMessage ?? 'İşleniyor',
+                      textAlign: TextAlign.center,
+                      style: text.bodyMedium?.copyWith(
+                        color: AppTheme.inkSecondary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             )
-          : SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: AppTheme.surfaceDark,
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFF334155)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Container(
-                              padding: const EdgeInsets.all(8),
-                              decoration: BoxDecoration(
-                                color: AppTheme.accentGreen.withValues(
-                                  alpha: 0.15,
-                                ),
-                                borderRadius: BorderRadius.circular(8),
-                              ),
-                              child: const Icon(
-                                Icons.lock_outline,
-                                color: AppTheme.accentGreen,
-                                size: 20,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            const Expanded(
-                              child: Text(
-                                AppConstants.appTagline,
-                                style: TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                  color: AppTheme.textLight,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        const Text(
-                          'Paylaşmak istemediğiniz bilgileri seçin, uygulama bu bilgilerin '
-                          'yer almadığı yeni bir PDF hazırlasın. Belgeleriniz yalnızca telefonunuzda işlenir.',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: AppTheme.textMuted,
-                            height: 1.4,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
-                  const Text(
-                    'Belge Ekle',
-                    style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold,
-                      color: AppTheme.textLight,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-
-                  _buildActionCard(
-                    icon: Icons.camera_alt_outlined,
-                    iconColor: AppTheme.primaryBlue,
-                    title: 'Belge Tara',
-                    subtitle: 'Kamerayla tek veya çok sayfalı belge tara',
-                    onTap: _handleScanCamera,
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  _buildActionCard(
-                    icon: Icons.picture_as_pdf_outlined,
-                    iconColor: AppTheme.accentAmber,
-                    title: 'PDF Aç',
-                    subtitle:
-                        'Cihazınızdaki mevcut bir PDF belgesini içe aktar',
-                    onTap: _handleOpenPdf,
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  _buildActionCard(
-                    icon: Icons.photo_library_outlined,
-                    iconColor: AppTheme.accentGreen,
-                    title: 'Fotoğraf Ekle',
-                    subtitle: 'Galeriden belge fotoğraflarını seçip ekle',
-                    onTap: _handleAddPhoto,
-                  ),
-
-                  const SizedBox(height: 32),
-
-                  Container(
-                    padding: const EdgeInsets.fromLTRB(16, 18, 16, 16),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFF0F172A),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFF1E293B)),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Nasıl çalışır?',
-                          style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                            color: AppTheme.textLight,
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-                        _buildStep(
-                          number: 1,
-                          icon: Icons.document_scanner_outlined,
-                          color: AppTheme.primaryBlue,
-                          title: 'Belgeyi ekleyin',
-                          subtitle:
-                              'Kamerayla tarayın, PDF açın ya da fotoğraf seçin.',
-                        ),
-                        _buildStep(
-                          number: 2,
-                          icon: Icons.highlight_alt_rounded,
-                          color: AppTheme.accentAmber,
-                          title: 'Kaldırılacak alanları seçin',
-                          subtitle:
-                              'Gizlemek istediğiniz yerleri parmağınızla işaretleyin. '
-                              'Küçük yazılar için yakınlaştırabilirsiniz.',
-                        ),
-                        _buildStep(
-                          number: 3,
-                          icon: Icons.picture_as_pdf_outlined,
-                          color: AppTheme.accentRed,
-                          title: 'Yeni PDF oluşturun',
-                          subtitle:
-                              'Seçtiğiniz bilgiler yeni dosyadan tamamen çıkarılır.',
-                        ),
-                        _buildStep(
-                          number: 4,
-                          icon: Icons.ios_share_rounded,
-                          color: AppTheme.accentGreen,
-                          title: 'Kontrol edin ve paylaşın',
-                          subtitle:
-                              'Son dosyaya göz atın, telefonunuza kaydedin veya paylaşın.',
-                          isLast: true,
-                        ),
-                        const SizedBox(height: 14),
-                        const Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            _InfoChip(
-                              icon: Icons.wifi_off_rounded,
-                              label: 'İnternet gerekmez',
-                            ),
-                            _InfoChip(
-                              icon: Icons.lock_outline_rounded,
-                              label: 'Orijinal belge değişmez',
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AppSpace.md,
+                AppSpace.xs,
+                AppSpace.md,
+                AppSpace.xl,
               ),
+              children: [
+                Text(
+                  'Gizli bilgiyi paylaşmadan önce silin',
+                  style: text.displaySmall?.copyWith(fontSize: 30),
+                ),
+                const SizedBox(height: AppSpace.sm),
+                Text(
+                  'İşaretlediğiniz yerler yeni dosyada siyahla kapanır ve '
+                  'dosyanın içinden çıkarılır. Belge telefonunuzdan çıkmaz.',
+                  style: text.bodyMedium?.copyWith(
+                    color: AppTheme.inkSecondary,
+                  ),
+                ),
+                const SizedBox(height: AppSpace.lg),
+                _ScanHero(onTap: _handleScanCamera),
+                const SizedBox(height: AppSpace.sm),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _SourceTile(
+                        icon: Icons.picture_as_pdf_outlined,
+                        title: 'PDF aç',
+                        subtitle: 'Telefondaki dosya',
+                        onTap: _handleOpenPdf,
+                      ),
+                    ),
+                    const SizedBox(width: AppSpace.sm),
+                    Expanded(
+                      child: _SourceTile(
+                        icon: Icons.photo_library_outlined,
+                        title: 'Fotoğraf seç',
+                        subtitle: 'Galeriden',
+                        onTap: _handleAddPhoto,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpace.lg),
+                Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: AppSpace.md,
+                      vertical: AppSpace.xxs,
+                    ),
+                    leading: const Icon(
+                      Icons.menu_book_outlined,
+                      color: AppTheme.accent,
+                    ),
+                    title: Text('Nasıl çalışır?', style: text.titleMedium),
+                    subtitle: Text(
+                      '5 adımda temiz dosya ve sık sorulanlar',
+                      style: text.bodySmall,
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.go('/guide'),
+                  ),
+                ),
+                const SizedBox(height: AppSpace.lg),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.wifi_off_rounded,
+                      size: 16,
+                      color: AppTheme.inkMuted,
+                    ),
+                    const SizedBox(width: AppSpace.xs),
+                    Expanded(
+                      child: Text(
+                        'İnternet gerekmez · Orijinal belgeniz değişmez',
+                        style: text.bodySmall,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
     );
   }
+}
 
-  Widget _buildActionCard({
-    required IconData icon,
-    required Color iconColor,
-    required String title,
-    required String subtitle,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: AppTheme.surfaceDark,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFF334155)),
-        ),
-        child: Row(
+class _ScanHero extends StatelessWidget {
+  final VoidCallback onTap;
+
+  const _ScanHero({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Material(
+      color: AppTheme.accent,
+      borderRadius: BorderRadius.circular(AppRadius.sheet),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Stack(
           children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: iconColor.withValues(alpha: 0.12),
-                borderRadius: BorderRadius.circular(12),
+            const Positioned(
+              right: -16,
+              top: 16,
+              child: RotationTransition(
+                turns: AlwaysStoppedAnimation(0.03),
+                child: RedactedSheet(width: 112),
               ),
-              child: Icon(icon, color: iconColor, size: 28),
             ),
-            const SizedBox(width: 16),
-            Expanded(
+            Padding(
+              padding: const EdgeInsets.all(AppSpace.lg),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 16,
-                      color: AppTheme.textLight,
+                  Container(
+                    padding: const EdgeInsets.all(AppSpace.sm),
+                    decoration: BoxDecoration(
+                      color: AppTheme.onAccent.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(AppRadius.card),
+                    ),
+                    child: const Icon(
+                      Icons.document_scanner_outlined,
+                      color: AppTheme.onAccent,
+                      size: 28,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppTheme.textMuted,
+                  const SizedBox(height: AppSpace.xl),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 96),
+                    child: Text(
+                      'Belge tara',
+                      style: text.headlineSmall?.copyWith(
+                        color: AppTheme.onAccent,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.xxs),
+                  Padding(
+                    padding: const EdgeInsets.only(right: 96),
+                    child: Text(
+                      'Kenarlar otomatik bulunur, çok sayfa desteklenir',
+                      style: text.bodySmall?.copyWith(
+                        color: AppTheme.onAccent.withValues(alpha: 0.8),
+                      ),
                     ),
                   ),
                 ],
               ),
-            ),
-            const Icon(
-              Icons.arrow_forward_ios,
-              size: 16,
-              color: AppTheme.textMuted,
             ),
           ],
         ),
       ),
     );
   }
+}
 
-  Widget _buildStep({
-    required int number,
-    required IconData icon,
-    required Color color,
-    required String title,
-    required String subtitle,
-    bool isLast = false,
-  }) {
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            width: 40,
-            child: Column(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: color.withValues(alpha: 0.15),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: color.withValues(alpha: 0.6)),
-                  ),
-                  child: Icon(icon, color: color, size: 20),
-                ),
-                if (!isLast)
-                  Expanded(
-                    child: Container(
-                      width: 2,
-                      margin: const EdgeInsets.symmetric(vertical: 4),
-                      color: const Color(0xFF334155),
-                    ),
-                  ),
-              ],
-            ),
+class _SourceTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  const _SourceTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Material(
+      color: AppTheme.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppRadius.sheet),
+        side: const BorderSide(color: AppTheme.line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.md),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, color: AppTheme.accent, size: 28),
+              const SizedBox(height: AppSpace.lg),
+              Text(title, style: text.titleMedium),
+              const SizedBox(height: 2),
+              Text(subtitle, style: text.bodySmall),
+            ],
           ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Padding(
-              padding: EdgeInsets.only(top: 2, bottom: isLast ? 0 : 18),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '$number. $title',
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.textLight,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppTheme.textMuted,
-                      height: 1.35,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
 }
 
-class _InfoChip extends StatelessWidget {
-  final IconData icon;
-  final String label;
-  const _InfoChip({required this.icon, required this.label});
+class _PasswordDialog extends StatefulWidget {
+  const _PasswordDialog();
+
+  @override
+  State<_PasswordDialog> createState() => _PasswordDialogState();
+}
+
+class _PasswordDialogState extends State<_PasswordDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppTheme.surfaceDark,
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
+    return AlertDialog(
+      title: const Text('Şifreli PDF'),
+      content: Column(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 14, color: AppTheme.accentGreen),
-          const SizedBox(width: 6),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 12, color: AppTheme.textLight),
+          const Text('Dosya açılamadı. Şifreliyse şifresini girin.'),
+          const SizedBox(height: AppSpace.sm),
+          TextField(
+            controller: _controller,
+            obscureText: true,
+            autofocus: true,
+            decoration: const InputDecoration(labelText: 'Şifre'),
+            onSubmitted: (v) => Navigator.pop(context, v),
           ),
         ],
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Vazgeç'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(context, _controller.text),
+          child: const Text('Aç'),
+        ),
+      ],
     );
   }
 }

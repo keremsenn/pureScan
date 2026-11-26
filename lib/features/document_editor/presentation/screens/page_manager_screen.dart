@@ -9,10 +9,12 @@ import 'package:pure_scan/core/security/privacy_logger.dart';
 import 'package:pure_scan/core/security/temp_file_manager.dart';
 import 'package:pure_scan/core/theme/app_theme.dart';
 import 'package:pure_scan/features/document_editor/presentation/widgets/enhance_preview_dialog.dart';
+import 'package:pure_scan/features/document_editor/presentation/widgets/page_actions_sheet.dart';
 import 'package:pure_scan/shared/models/scanned_page.dart';
 import 'package:pure_scan/shared/providers/document_session_provider.dart';
 import 'package:pure_scan/shared/services/document_scanner_service.dart';
 import 'package:pure_scan/shared/services/image_sanitizer.dart';
+import 'package:pure_scan/shared/widgets/redaction_mark.dart';
 
 class PageManagerScreen extends ConsumerStatefulWidget {
   const PageManagerScreen({super.key});
@@ -44,7 +46,7 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
       PrivacyLogger.logError('PAGE_EDIT_FAILED', e);
       _snack(
         e is ImageImportException ? e.message : errorText,
-        color: AppTheme.accentRed,
+        color: AppTheme.danger,
       );
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -57,7 +59,7 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
     if (images.length > _remainingSlots) {
       _snack(
         'En fazla ${AppConstants.maxPages} sayfa eklenebilir.',
-        color: AppTheme.accentAmber,
+        color: AppTheme.warning,
       );
       for (final i in images) {
         await TempFileManager.deleteIfPrivateTemp(i.path);
@@ -77,7 +79,7 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
     if (_remainingSlots <= 0) {
       _snack(
         'En fazla ${AppConstants.maxPages} sayfa eklenebilir.',
-        color: AppTheme.accentAmber,
+        color: AppTheme.warning,
       );
       return;
     }
@@ -93,7 +95,7 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
     }
     final status = await Permission.camera.request();
     if (!status.isGranted) {
-      _snack('Kamera izni verilmedi.', color: AppTheme.accentRed);
+      _snack('Kamera izni verilmedi.', color: AppTheme.danger);
       return;
     }
     if (!mounted) return;
@@ -145,6 +147,27 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
     context.push('/redaction');
   }
 
+  Future<void> _showPageActions(ScannedPage page, int index) async {
+    final notifier = ref.read(documentSessionProvider.notifier);
+    final action = await showPageActionsSheet(context, page, index);
+    if (action == null || !mounted) return;
+    switch (action) {
+      case PageAction.rotate:
+        await _run(() => notifier.rotatePage(page.id), 'Sayfa döndürülemedi.');
+      case PageAction.crop:
+        context.push('/crop/${page.id}');
+      case PageAction.sharpen:
+        await _enhance(page);
+      case PageAction.undoSharpen:
+        await _run(
+          () => notifier.undoEnhance(page.id),
+          'Netleştirme geri alınamadı.',
+        );
+      case PageAction.delete:
+        await _run(() => notifier.removePage(page.id), 'Sayfa silinemedi.');
+    }
+  }
+
   Future<void> _enhance(ScannedPage page) async {
     final apply = await showDialog<bool>(
       context: context,
@@ -170,7 +193,7 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
         }
       }),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+        padding: const EdgeInsets.fromLTRB(AppSpace.xs, 0, AppSpace.md, 0),
         child: Row(
           children: [
             IgnorePointer(
@@ -180,12 +203,8 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
                 onChanged: (_) {},
               ),
             ),
-            const Text('Tümünü seç'),
-            const Spacer(),
-            Text(
-              '$checked / ${pages.length} sayfa',
-              style: const TextStyle(fontSize: 12, color: AppTheme.textMuted),
-            ),
+            const Expanded(child: Text('Tümünü seç')),
+            Text('$checked / ${pages.length} sayfa', style: AppTheme.mono),
           ],
         ),
       ),
@@ -198,14 +217,14 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
       builder: (ctx) => AlertDialog(
         title: const Text('Belgeden çıkılsın mı?'),
         content: const Text(
-          'Çalışma kopyaları ve seçimleriniz silinecek. Orijinal belgeniz değişmez.',
+          'Çalışma kopyaları ve işaretleriniz silinir. Orijinal belgeniz değişmez.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Vazgeç'),
           ),
-          ElevatedButton(
+          FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Çık'),
           ),
@@ -219,6 +238,8 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
   Widget build(BuildContext context) {
     final session = ref.watch(documentSessionProvider);
     final pages = session.pages;
+    final text = Theme.of(context).textTheme;
+    final checkedCount = pages.where((p) => !_unchecked.contains(p.id)).length;
 
     return PopScope(
       canPop: false,
@@ -231,7 +252,7 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text('Sayfaları Düzenle (${pages.length})'),
+          title: const Text('Sayfalar'),
           actions: [
             IconButton(
               icon: const Icon(Icons.add_photo_alternate_outlined),
@@ -239,73 +260,75 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
               onPressed: _busy ? null : _addMoreFromGallery,
             ),
             IconButton(
-              icon: const Icon(Icons.camera_alt_outlined),
-              tooltip: 'Kamerayla sayfa ekle',
+              icon: const Icon(Icons.document_scanner_outlined),
+              tooltip: 'Sayfa tara',
               onPressed: _busy ? null : _addFromCamera,
             ),
+            const SizedBox(width: AppSpace.xxs),
           ],
         ),
         body: pages.isEmpty
             ? Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    const Icon(
-                      Icons.description_outlined,
-                      size: 64,
-                      color: AppTheme.textMuted,
-                    ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Henüz sayfa eklenmedi',
-                      style: TextStyle(color: AppTheme.textMuted),
-                    ),
-                    const SizedBox(height: 16),
-                    ElevatedButton.icon(
-                      onPressed: _addFromCamera,
-                      icon: const Icon(Icons.camera_alt),
-                      label: const Text('Sayfa Tara'),
-                    ),
-                  ],
+                child: Padding(
+                  padding: const EdgeInsets.all(AppSpace.lg),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const RedactedSheet(width: 96),
+                      const SizedBox(height: AppSpace.lg),
+                      Text('Henüz sayfa yok', style: text.titleMedium),
+                      const SizedBox(height: AppSpace.xs),
+                      Text(
+                        'Belgeyi tarayın veya galeriden fotoğraf ekleyin.',
+                        textAlign: TextAlign.center,
+                        style: text.bodyMedium?.copyWith(
+                          color: AppTheme.inkSecondary,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpace.lg),
+                      FilledButton.icon(
+                        onPressed: _addFromCamera,
+                        icon: const Icon(Icons.document_scanner_outlined),
+                        label: const Text('Sayfa tara'),
+                      ),
+                    ],
+                  ),
                 ),
               )
             : Column(
                 children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 10,
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpace.md,
+                      0,
+                      AppSpace.md,
+                      AppSpace.xs,
                     ),
-                    color: AppTheme.surfaceDark,
-                    child: Row(
-                      children: [
-                        const Icon(
-                          Icons.info_outline,
-                          size: 16,
-                          color: AppTheme.accentGreen,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            session.sourcePdfPath == null
-                                ? 'Sayfaları sürükleyerek sıralayın. Kırpma, döndürme ve netleştirme için ⋮ menüsünü kullanın.'
-                                : session.canKeepAsPdf
-                                ? 'Belge PDF olarak korunacak. Sayfaları sıralayabilir veya silebilirsiniz; döndürme, kırpma ve fotoğraf ekleme belgeyi görüntüye çevirir.'
-                                : 'Yaptığınız düzenlemeler nedeniyle belge görüntü olarak oluşturulacak.',
-                            style: TextStyle(
-                              fontSize: 12,
-                              color: AppTheme.textMuted,
-                            ),
-                          ),
-                        ),
-                      ],
+                    child: Text(
+                      session.sourcePdfPath == null
+                          ? 'Sıralamak için sayfayı basılı tutup sürükleyin. Döndürme, kırpma ve netleştirme sayfanın menüsünde.'
+                          : session.canKeepAsPdf
+                          ? 'Belge PDF olarak kalacak. Döndürme, kırpma veya fotoğraf eklemek belgeyi görüntüye çevirir.'
+                          : 'Yaptığınız düzenlemeler nedeniyle belge görüntü olarak oluşturulacak.',
+                      style: text.bodySmall?.copyWith(
+                        color: AppTheme.inkSecondary,
+                      ),
                     ),
                   ),
                   _buildSelectionBar(pages),
-                  if (_busy) const LinearProgressIndicator(minHeight: 2),
+                  const Divider(),
+                  SizedBox(
+                    height: 2,
+                    child: _busy ? const LinearProgressIndicator() : null,
+                  ),
                   Expanded(
                     child: ReorderableListView.builder(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpace.md,
+                        AppSpace.sm,
+                        AppSpace.md,
+                        AppSpace.md,
+                      ),
                       itemCount: pages.length,
                       onReorder: (oldIndex, newIndex) {
                         ref
@@ -323,25 +346,20 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
                       },
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.all(16),
+                  DecoratedBox(
                     decoration: const BoxDecoration(
-                      color: AppTheme.surfaceDark,
-                      border: Border(top: BorderSide(color: Color(0xFF334155))),
+                      color: AppTheme.surface,
+                      border: Border(top: BorderSide(color: AppTheme.line)),
                     ),
-                    child: SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.all(AppSpace.md),
                       child: SizedBox(
                         width: double.infinity,
-                        child: ElevatedButton.icon(
-                          onPressed: _busy ? null : _proceedToRedaction,
-                          icon: const Icon(Icons.shield_outlined),
-                          label: Text(
-                            'Kaldırılacak Alanları Seç (${pages.where((p) => !_unchecked.contains(p.id)).length} Sayfa)',
-                          ),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppTheme.primaryBlue,
-                            padding: const EdgeInsets.symmetric(vertical: 16),
-                          ),
+                        child: FilledButton(
+                          onPressed: _busy || checkedCount == 0
+                              ? null
+                              : _proceedToRedaction,
+                          child: const Text('Silinecek yerleri seç'),
                         ),
                       ),
                     ),
@@ -358,148 +376,98 @@ class _PageManagerScreenState extends ConsumerState<PageManagerScreen> {
     int selectionCount, {
     required Key key,
   }) {
-    final notifier = ref.read(documentSessionProvider.notifier);
-    return Card(
+    final text = Theme.of(context).textTheme;
+    final included = !_unchecked.contains(page.id);
+    return Padding(
       key: key,
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            Checkbox(
-              value: !_unchecked.contains(page.id),
-              onChanged: (v) => setState(() {
-                if (v == true) {
-                  _unchecked.remove(page.id);
-                } else {
-                  _unchecked.add(page.id);
-                }
-              }),
-            ),
-            const Icon(Icons.drag_indicator, color: AppTheme.textMuted),
-            const SizedBox(width: 6),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: SizedBox(
-                width: 60,
-                height: 80,
-                child: Image.file(
-                  File(page.currentImagePath),
-                  fit: BoxFit.contain,
-                  cacheWidth: 180,
-                  errorBuilder: (_, __, ___) => Container(
-                    color: Colors.black26,
-                    child: const Icon(Icons.broken_image, color: Colors.grey),
+      padding: const EdgeInsets.only(bottom: AppSpace.xs),
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(0, AppSpace.xs, 0, AppSpace.xs),
+          child: Row(
+            children: [
+              Checkbox(
+                value: included,
+                semanticLabel: 'Sayfa ${index + 1} yeni belgeye eklensin',
+                onChanged: (v) => setState(() {
+                  if (v == true) {
+                    _unchecked.remove(page.id);
+                  } else {
+                    _unchecked.add(page.id);
+                  }
+                }),
+              ),
+              Opacity(
+                opacity: included ? 1 : 0.45,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: AppTheme.line),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: SizedBox(
+                      width: 48,
+                      height: 64,
+                      child: Image.file(
+                        File(page.currentImagePath),
+                        fit: BoxFit.cover,
+                        cacheWidth: 180,
+                        errorBuilder: (_, __, ___) => const ColoredBox(
+                          color: AppTheme.sunken,
+                          child: Icon(
+                            Icons.broken_image_outlined,
+                            color: AppTheme.inkMuted,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Sayfa ${index + 1}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                      color: AppTheme.textLight,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${page.width} × ${page.height} px'
-                    '${selectionCount > 0 ? ' · $selectionCount seçim' : ''}',
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.textMuted,
-                    ),
-                  ),
-                  if (page.qualityWarning != null)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 4),
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Icon(
-                            Icons.warning_amber_rounded,
-                            size: 14,
-                            color: AppTheme.accentAmber,
-                          ),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: Text(
-                              page.qualityWarning!,
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: AppTheme.accentAmber,
-                              ),
-                            ),
-                          ),
-                        ],
+              const SizedBox(width: AppSpace.sm),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Sayfa ${index + 1}',
+                      style: text.titleSmall?.copyWith(
+                        color: included ? AppTheme.ink : AppTheme.inkMuted,
                       ),
                     ),
-                ],
+                    const SizedBox(height: 2),
+                    Text(
+                      !included
+                          ? 'Yeni belgeye eklenmeyecek'
+                          : selectionCount > 0
+                          ? '$selectionCount alan işaretli'
+                          : 'İşaret yok',
+                      style: text.bodySmall,
+                    ),
+                    if (page.qualityWarning != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: AppSpace.xxs),
+                        child: Text(
+                          page.qualityWarning!,
+                          style: text.bodySmall?.copyWith(
+                            color: AppTheme.warning,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
-            ),
-            PopupMenuButton<String>(
-              enabled: !_busy,
-              onSelected: (value) async {
-                switch (value) {
-                  case 'rotate':
-                    await _run(
-                      () => notifier.rotatePage(page.id),
-                      'Sayfa döndürülemedi.',
-                    );
-                  case 'crop':
-                    context.push('/crop/${page.id}');
-                  case 'enhance':
-                    await _enhance(page);
-                  case 'undo-enhance':
-                    await _run(
-                      () => notifier.undoEnhance(page.id),
-                      'Netleştirme geri alınamadı.',
-                    );
-                  case 'delete':
-                    await _run(
-                      () => notifier.removePage(page.id),
-                      'Sayfa silinemedi.',
-                    );
-                }
-              },
-              itemBuilder: (_) => [
-                const PopupMenuItem(value: 'rotate', child: Text('90° döndür')),
-                const PopupMenuItem(
-                  value: 'crop',
-                  child: Text('Kenarları kırp'),
+              IconButton(
+                tooltip: 'Sayfa ${index + 1} işlemleri',
+                icon: const Icon(
+                  Icons.more_horiz,
+                  color: AppTheme.inkSecondary,
                 ),
-                if (page.sourcePageIndex == null)
-                  if (page.preEnhancePath != null)
-                    const PopupMenuItem(
-                      value: 'undo-enhance',
-                      child: Text('Netleştirmeyi geri al'),
-                    )
-                  else
-                    PopupMenuItem(
-                      value: 'enhance',
-                      enabled: !page.isEnhanced,
-                      child: Text(
-                        page.isEnhanced
-                            ? 'Netleştirildi'
-                            : 'Yazıları netleştir',
-                      ),
-                    ),
-                const PopupMenuItem(
-                  value: 'delete',
-                  child: Text(
-                    'Sayfayı sil',
-                    style: TextStyle(color: AppTheme.accentRed),
-                  ),
-                ),
-              ],
-            ),
-          ],
+                onPressed: _busy ? null : () => _showPageActions(page, index),
+              ),
+            ],
+          ),
         ),
       ),
     );
